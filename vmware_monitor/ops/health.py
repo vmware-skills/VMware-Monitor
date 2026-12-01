@@ -3,11 +3,13 @@
 from __future__ import annotations
 
 import logging
+import re
+import threading
 from dataclasses import dataclass
 from datetime import datetime, timedelta, timezone
 from typing import TYPE_CHECKING
 
-from pyVmomi import vim, vmodl
+from pyVmomi import VmomiSupport, vim, vmodl
 from vmware_policy import paginated, sanitize
 
 from vmware_monitor.ops import alarm_condition
@@ -108,6 +110,65 @@ class EventRead:
     truncated: bool
 
 
+#: Most distinct unknown object types one event read registers and retries past.
+_MAX_UNKNOWN_TYPES = 8
+
+#: An unqualified WSDL type name, the shape of a ``vmodl.TypeName`` value.
+_WSDL_TYPE_NAME = re.compile(r"[A-Za-z_][A-Za-z0-9_]*")
+
+_placeholder_lock = threading.Lock()
+
+
+def _unresolvable_type_name(exc: TypeError) -> str | None:
+    """The type name pyVmomi could not resolve while reading a reply, else ``None``.
+
+    pyVmomi's deserializer turns a ``vmodl.TypeName`` field into a Python type.
+    When the text names a type this pyVmomi has no definition for,
+    ``GuessWsdlType`` raises ``KeyError(name)`` and ``EndElementHandler`` raises
+    ``TypeError(<the element text>)`` while handling it: the only ``TypeError``
+    pyVmomi raises from a ``KeyError``. Seen in production 2026-11-30 (pyVmomi
+    9.1.0.0, vCenter Content Library events):
+    ``KeyError: ('urn:vim25', 'ContentLibrary')`` -> ``KeyError: 'ContentLibrary'``
+    -> ``TypeError: ContentLibrary``. Anything that does not match that chain
+    exactly is some other failure.
+    """
+    context = exc.__context__
+    if not isinstance(context, KeyError) or len(exc.args) != 1 or len(context.args) != 1:
+        return None
+    text, name = exc.args[0], context.args[0]
+    if not isinstance(text, str) or not isinstance(name, str):
+        return None
+    if text.rsplit(":", 1)[-1] != name or not _WSDL_TYPE_NAME.fullmatch(name):
+        return None
+    return name
+
+
+def _register_placeholder_type(name: str) -> bool:
+    """Make ``name`` resolvable as an opaque managed-object type in ``urn:vim25``.
+
+    The placeholder has no properties and no methods: it only lets a
+    ``vmodl.TypeName`` that names it deserialize, so the event carrying it is
+    read instead of failing its page. Nothing here reads ``objectType``.
+    Registration is process-wide and happens once per name; a read that finds
+    the name already resolvable (another read registered it) just retries.
+    Returns False, registering nothing, if a vmodl type ``vim.<name>`` already
+    exists under another WSDL name.
+    """
+    vmodl_name = f"vim.{name}"
+    with _placeholder_lock:
+        try:
+            VmomiSupport.GuessWsdlType(name)
+            return True
+        except KeyError:
+            pass
+        if VmomiSupport.TypeDefExists(vmodl_name):
+            return False
+        VmomiSupport.CreateAndLoadManagedType(
+            vmodl_name, name, "vmodl.ManagedObject", "vim.version.version1", None, None
+        )
+    return True
+
+
 def read_events(
     event_mgr: vim.event.EventManager,
     filter_spec: vim.event.EventFilterSpec,
@@ -132,8 +193,40 @@ def read_events(
     ``None`` means the endpoint does not serve event history at all; ``[]`` in
     ``events`` means the window really is empty. Auth, permission and network
     failures propagate — a monitoring tool must not read them as a quiet window.
+
+    vCenter names object types in ``EventEx.objectType`` that pyVmomi has no
+    definition for: ``ContentLibrary`` on Content Library events (pyvmomi#1016).
+    pyVmomi then fails the whole page with ``TypeError: ContentLibrary``, so every
+    read whose window held one such event failed. When a read fails that way, the
+    name is registered with pyVmomi as an opaque managed-object type and the read
+    starts again (:func:`_register_placeholder_type`); the event comes back whole.
+    Each name is retried once per read, and at most ``_MAX_UNKNOWN_TYPES`` names.
+    Any other ``TypeError`` propagates unchanged.
     """
     limit = MAX_EVENTS_READ if max_events is None else max_events
+    retried: set[str] = set()
+    for _ in range(_MAX_UNKNOWN_TYPES):
+        try:
+            return _read_events_once(event_mgr, filter_spec, limit)
+        except TypeError as exc:
+            name = _unresolvable_type_name(exc)
+            if name is None or name in retried or not _register_placeholder_type(name):
+                raise
+            retried.add(name)
+            _log.warning(
+                "vCenter named an object type pyVmomi does not know (%s); registered "
+                "an opaque placeholder for it and read the events again",
+                name,
+            )
+    return _read_events_once(event_mgr, filter_spec, limit)
+
+
+def _read_events_once(
+    event_mgr: vim.event.EventManager,
+    filter_spec: vim.event.EventFilterSpec,
+    limit: int,
+) -> EventRead | None:
+    """One pass of :func:`read_events`: a fresh collector, newest page first."""
     try:
         collector = event_mgr.CreateCollectorForEvents(filter_spec)
     except _NOT_SUPPORTED_FAULTS:
