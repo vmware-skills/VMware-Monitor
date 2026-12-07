@@ -3,11 +3,12 @@
 from __future__ import annotations
 
 import logging
+import threading
 from dataclasses import dataclass
 from datetime import datetime, timedelta, timezone
 from typing import TYPE_CHECKING
 
-from pyVmomi import vim, vmodl
+from pyVmomi import VmomiSupport, vim, vmodl
 from vmware_policy import paginated, sanitize
 
 from vmware_monitor.ops import alarm_condition
@@ -108,6 +109,42 @@ class EventRead:
     truncated: bool
 
 
+# Confirmed vCenter compatibility case (vmware/pyvmomi#1016). Never use a
+# server-supplied name to add a type to pyVmomi's process-wide registry.
+_CONTENT_LIBRARY_TYPE = "ContentLibrary"
+_content_library_lock = threading.Lock()
+
+
+def _is_missing_content_library_type(exc: TypeError) -> bool:
+    """Recognize pyVmomi's TypeName lookup failure for ContentLibrary."""
+    context = exc.__context__
+    if not isinstance(context, KeyError) or context.args != (_CONTENT_LIBRARY_TYPE,):
+        return False
+    if len(exc.args) != 1 or not isinstance(exc.args[0], str):
+        return False
+    return exc.args[0].rsplit(":", 1)[-1] == _CONTENT_LIBRARY_TYPE
+
+
+def _register_content_library_type() -> bool:
+    """Resolve the one compatibility type without replacing any SDK definition."""
+    vmodl_name = "vim.ContentLibrary"
+    with _content_library_lock:
+        try:
+            VmomiSupport.GetWsdlType(VmomiSupport.XMLNS_VMODL_BASE, _CONTENT_LIBRARY_TYPE)
+        except KeyError:
+            if VmomiSupport.TypeDefExists(vmodl_name):
+                return False
+            VmomiSupport.CreateAndLoadManagedType(
+                vmodl_name,
+                _CONTENT_LIBRARY_TYPE,
+                "vmodl.ManagedObject",
+                "vim.version.version1",
+                None,
+                None,
+            )
+    return True
+
+
 def read_events(
     event_mgr: vim.event.EventManager,
     filter_spec: vim.event.EventFilterSpec,
@@ -132,8 +169,28 @@ def read_events(
     ``None`` means the endpoint does not serve event history at all; ``[]`` in
     ``events`` means the window really is empty. Auth, permission and network
     failures propagate — a monitoring tool must not read them as a quiet window.
+
+    Some vCenter versions return ContentLibrary in EventEx.objectType, which
+    older pyVmomi versions cannot resolve. On that specific lookup failure,
+    register the fixed compatibility type and restart once with a fresh
+    collector so the event and the rest of its page are preserved.
     """
     limit = MAX_EVENTS_READ if max_events is None else max_events
+    try:
+        return _read_events_once(event_mgr, filter_spec, limit)
+    except TypeError as exc:
+        if not _is_missing_content_library_type(exc) or not _register_content_library_type():
+            raise
+    _log.warning("Retrying vCenter event read after a ContentLibrary type lookup failure")
+    return _read_events_once(event_mgr, filter_spec, limit)
+
+
+def _read_events_once(
+    event_mgr: vim.event.EventManager,
+    filter_spec: vim.event.EventFilterSpec,
+    limit: int,
+) -> EventRead | None:
+    """One pass of :func:`read_events`: a fresh collector, newest page first."""
     try:
         collector = event_mgr.CreateCollectorForEvents(filter_spec)
     except _NOT_SUPPORTED_FAULTS:
