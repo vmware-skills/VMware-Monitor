@@ -11,11 +11,10 @@ about one call in three over two weeks. The server log showed the chain::
 Cause: ``EventEx.objectType`` is a ``vmodl.TypeName``, and vCenter fills it with
 types pyVmomi has no definition for (``ContentLibrary``; pyvmomi#1016). The
 deserializer raises on the one field, so the event history collector's whole
-page is lost, and with it every event in the window. The fix registers the
-unknown name as an opaque managed-object type and reads again.
+page is lost, and with it every event in the window. The fix registers a
+fixed ContentLibrary compatibility type and reads again once.
 
-The XML below has the shape of a collector page, not a captured payload. Each
-test uses a fresh type name, because registration is process-wide.
+The XML below has the shape of a collector page, not a captured payload.
 """
 
 from __future__ import annotations
@@ -120,50 +119,42 @@ def _failing_manager(make_error) -> _Manager:
 
 
 @pytest.mark.unit
-def test_pyvmomi_itself_fails_the_page_on_an_unknown_object_type() -> None:
-    """The failure is real in the installed pyVmomi, so the tests below are not vacuous."""
-    name = _fresh_name()
-    with pytest.raises(TypeError) as info:
-        _deserialize(name)
-    assert isinstance(info.value.__context__, KeyError)
-    assert health._unresolvable_type_name(info.value) == name
-    assert not _is_known(name)
+def test_content_library_page_is_preserved_and_later_reads_do_not_retry() -> None:
+    name = "ContentLibrary"
+    sdk_has_type = _is_known(name)
+    if not sdk_has_type:
+        with pytest.raises(TypeError) as info:
+            _deserialize(name)
+        assert health._is_missing_content_library_type(info.value)
 
-
-@pytest.mark.unit
-def test_the_page_is_read_whole_once_the_type_is_registered() -> None:
-    name = _fresh_name()
-    mgr = _wire_manager(name)
-    read = health.read_events(mgr, filter_spec=None)
-    assert [e.key for e in read.events] == [2, 1]
-    library = read.events[0]
-    assert library.fullFormattedMessage == "Library item updated"
-    assert library.objectType._wsdlName == name
-    assert library.objectName == "templates"
-    assert read.truncated is False
-    assert len(mgr.collectors) == 2, "one failed read, one re-read"
-    assert all(c.destroyed for c in mgr.collectors)
-
-
-@pytest.mark.unit
-def test_a_later_read_does_not_fail_or_retry() -> None:
-    name = _fresh_name()
-    health.read_events(_wire_manager(name), filter_spec=None)
-    mgr = _wire_manager(name)
-    read = health.read_events(mgr, filter_spec=None)
-    assert len(read.events) == 2 and len(mgr.collectors) == 1
-
-
-@pytest.mark.unit
-def test_get_events_answers_with_the_event_that_broke_it() -> None:
-    name = _fresh_name()
     mgr = _wire_manager(name)
     si = SimpleNamespace(RetrieveContent=lambda: SimpleNamespace(eventManager=mgr))
-    out = health.get_recent_events(si, hours=24, severity="warning",
-                                   end="2026-12-01T00:00:00Z")
-    rows = out["items"]
-    assert [r["message"] for r in rows] == ["Library item updated"]
-    assert rows[0]["event_type"] == "com.example.library.ItemUpdated"
+    out = health.get_recent_events(si, hours=24, severity="warning", end="2026-12-01T00:00:00Z")
+    assert [row["message"] for row in out["items"]] == ["Library item updated"]
+    assert out["items"][0]["event_type"] == "com.example.library.ItemUpdated"
+    assert len(mgr.collectors) == (1 if sdk_has_type else 2)
+    assert all(collector.destroyed for collector in mgr.collectors)
+
+    later_mgr = _wire_manager(name)
+    read = health.read_events(later_mgr, filter_spec=None)
+    assert [e.key for e in read.events] == [2, 1]
+    assert read.events[0].objectType._wsdlName == name
+    assert read.events[0].objectName == "templates"
+    assert read.truncated is False
+    assert len(later_mgr.collectors) == 1
+    assert later_mgr.collectors[0].destroyed
+
+
+@pytest.mark.unit
+def test_other_unknown_soap_types_never_grow_the_registry() -> None:
+    for _ in range(3):
+        name = _fresh_name()
+        mgr = _wire_manager(name)
+        with pytest.raises(TypeError):
+            health.read_events(mgr, filter_spec=None)
+        assert len(mgr.collectors) == 1
+        assert mgr.collectors[0].destroyed
+        assert not _is_known(name)
 
 
 @pytest.mark.unit
@@ -177,64 +168,65 @@ def test_get_events_answers_with_the_event_that_broke_it() -> None:
         pytest.param(lambda n: _chained_type_error(("urn:vim25", n), n), id="tuple-KeyError"),
     ],
 )
-def test_any_other_type_error_propagates_and_registers_nothing(make_error) -> None:
-    name = _fresh_name()
-    mgr = _failing_manager(lambda: make_error(name))
+def test_any_other_type_error_propagates_and_registers_nothing(make_error, monkeypatch) -> None:
+    monkeypatch.setattr(
+        health, "_register_content_library_type", lambda: pytest.fail("registered a type")
+    )
+    mgr = _failing_manager(lambda: make_error("ContentLibrary"))
     with pytest.raises(TypeError):
         health.read_events(mgr, filter_spec=None)
     assert len(mgr.collectors) == 1, "retried a failure that is not an unknown type"
     assert mgr.collectors[0].destroyed
-    assert not _is_known(name) and not _is_known(name.strip())
 
 
 @pytest.mark.unit
-def test_a_name_that_still_fails_after_registration_is_not_retried_again() -> None:
-    name = _fresh_name()
-    mgr = _failing_manager(lambda: _chained_type_error(name, name))
-    with pytest.raises(TypeError):
+def test_content_library_failure_after_retry_propagates(monkeypatch) -> None:
+    calls = []
+
+    def register():
+        calls.append("ContentLibrary")
+        return True
+
+    monkeypatch.setattr(health, "_register_content_library_type", register)
+    mgr = _failing_manager(lambda: _chained_type_error("ContentLibrary", "ContentLibrary"))
+    with pytest.raises(TypeError, match="ContentLibrary"):
         health.read_events(mgr, filter_spec=None)
+    assert calls == ["ContentLibrary"]
     assert len(mgr.collectors) == 2
-    assert all(c.destroyed for c in mgr.collectors)
+    assert all(collector.destroyed for collector in mgr.collectors)
 
 
 @pytest.mark.unit
-def test_the_number_of_names_retried_in_one_read_is_bounded() -> None:
-    names: list[str] = []
-
-    def make_error():
-        names.append(_fresh_name())
-        return _chained_type_error(names[-1], names[-1])
-
-    mgr = _failing_manager(make_error)
-    with pytest.raises(TypeError):
-        health.read_events(mgr, filter_spec=None)
-    assert len(mgr.collectors) == health._MAX_UNKNOWN_TYPES + 1
-    assert sum(_is_known(n) for n in names) == health._MAX_UNKNOWN_TYPES
+def test_a_prefixed_content_library_type_name_is_recognised() -> None:
+    exc = _chained_type_error("ContentLibrary", "vim25:ContentLibrary")
+    assert health._is_missing_content_library_type(exc)
+    assert not health._is_missing_content_library_type(
+        _chained_type_error("ContentLibrary", "vim25:AnotherType")
+    )
 
 
 @pytest.mark.unit
-def test_a_prefixed_type_name_is_recognised() -> None:
-    name = _fresh_name()
-    exc = _chained_type_error(name, f"vim25:{name}")
-    assert health._unresolvable_type_name(exc) == name
-
-
-@pytest.mark.unit
-def test_registering_a_name_already_known_keeps_the_existing_type() -> None:
-    name = _fresh_name()
-    assert health._register_placeholder_type(name) is True
-    first = VmomiSupport.GuessWsdlType(name)
-    assert health._register_placeholder_type(name) is True
-    assert VmomiSupport.GuessWsdlType(name) is first
+def test_existing_sdk_type_is_preserved(monkeypatch) -> None:
+    sdk_type = vim.Folder
+    monkeypatch.setattr(VmomiSupport, "GetWsdlType", lambda ns, name: sdk_type)
+    monkeypatch.setattr(
+        VmomiSupport, "CreateAndLoadManagedType", lambda *args: pytest.fail("replaced SDK type")
+    )
+    assert health._register_content_library_type()
 
 
 @pytest.mark.unit
 def test_a_vmodl_name_already_taken_is_not_overwritten(monkeypatch) -> None:
-    name = _fresh_name()
-    monkeypatch.setattr(VmomiSupport, "TypeDefExists", lambda vmodl_name: True)
-    assert health._register_placeholder_type(name) is False
-    assert not _is_known(name)
-    mgr = _wire_manager(name)
-    with pytest.raises(TypeError):
+    def missing_type(ns, name):
+        raise KeyError(name)
+
+    monkeypatch.setattr(VmomiSupport, "GetWsdlType", missing_type)
+    monkeypatch.setattr(VmomiSupport, "TypeDefExists", lambda name: name == "vim.ContentLibrary")
+    monkeypatch.setattr(
+        VmomiSupport, "CreateAndLoadManagedType", lambda *args: pytest.fail("replaced vmodl type")
+    )
+    mgr = _failing_manager(lambda: _chained_type_error("ContentLibrary", "ContentLibrary"))
+    with pytest.raises(TypeError, match="ContentLibrary"):
         health.read_events(mgr, filter_spec=None)
     assert len(mgr.collectors) == 1
+    assert mgr.collectors[0].destroyed

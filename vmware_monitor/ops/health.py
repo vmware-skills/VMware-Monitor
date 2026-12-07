@@ -3,7 +3,6 @@
 from __future__ import annotations
 
 import logging
-import re
 import threading
 from dataclasses import dataclass
 from datetime import datetime, timedelta, timezone
@@ -110,62 +109,39 @@ class EventRead:
     truncated: bool
 
 
-#: Most distinct unknown object types one event read registers and retries past.
-_MAX_UNKNOWN_TYPES = 8
-
-#: An unqualified WSDL type name, the shape of a ``vmodl.TypeName`` value.
-_WSDL_TYPE_NAME = re.compile(r"[A-Za-z_][A-Za-z0-9_]*")
-
-_placeholder_lock = threading.Lock()
+# Confirmed vCenter compatibility case (vmware/pyvmomi#1016). Never use a
+# server-supplied name to add a type to pyVmomi's process-wide registry.
+_CONTENT_LIBRARY_TYPE = "ContentLibrary"
+_content_library_lock = threading.Lock()
 
 
-def _unresolvable_type_name(exc: TypeError) -> str | None:
-    """The type name pyVmomi could not resolve while reading a reply, else ``None``.
-
-    pyVmomi's deserializer turns a ``vmodl.TypeName`` field into a Python type.
-    When the text names a type this pyVmomi has no definition for,
-    ``GuessWsdlType`` raises ``KeyError(name)`` and ``EndElementHandler`` raises
-    ``TypeError(<the element text>)`` while handling it: the only ``TypeError``
-    pyVmomi raises from a ``KeyError``. Seen in production 2026-11-30 (pyVmomi
-    9.1.0.0, vCenter Content Library events):
-    ``KeyError: ('urn:vim25', 'ContentLibrary')`` -> ``KeyError: 'ContentLibrary'``
-    -> ``TypeError: ContentLibrary``. Anything that does not match that chain
-    exactly is some other failure.
-    """
+def _is_missing_content_library_type(exc: TypeError) -> bool:
+    """Recognize pyVmomi's TypeName lookup failure for ContentLibrary."""
     context = exc.__context__
-    if not isinstance(context, KeyError) or len(exc.args) != 1 or len(context.args) != 1:
-        return None
-    text, name = exc.args[0], context.args[0]
-    if not isinstance(text, str) or not isinstance(name, str):
-        return None
-    if text.rsplit(":", 1)[-1] != name or not _WSDL_TYPE_NAME.fullmatch(name):
-        return None
-    return name
+    if not isinstance(context, KeyError) or context.args != (_CONTENT_LIBRARY_TYPE,):
+        return False
+    if len(exc.args) != 1 or not isinstance(exc.args[0], str):
+        return False
+    return exc.args[0].rsplit(":", 1)[-1] == _CONTENT_LIBRARY_TYPE
 
 
-def _register_placeholder_type(name: str) -> bool:
-    """Make ``name`` resolvable as an opaque managed-object type in ``urn:vim25``.
-
-    The placeholder has no properties and no methods: it only lets a
-    ``vmodl.TypeName`` that names it deserialize, so the event carrying it is
-    read instead of failing its page. Nothing here reads ``objectType``.
-    Registration is process-wide and happens once per name; a read that finds
-    the name already resolvable (another read registered it) just retries.
-    Returns False, registering nothing, if a vmodl type ``vim.<name>`` already
-    exists under another WSDL name.
-    """
-    vmodl_name = f"vim.{name}"
-    with _placeholder_lock:
+def _register_content_library_type() -> bool:
+    """Resolve the one compatibility type without replacing any SDK definition."""
+    vmodl_name = "vim.ContentLibrary"
+    with _content_library_lock:
         try:
-            VmomiSupport.GuessWsdlType(name)
-            return True
+            VmomiSupport.GetWsdlType(VmomiSupport.XMLNS_VMODL_BASE, _CONTENT_LIBRARY_TYPE)
         except KeyError:
-            pass
-        if VmomiSupport.TypeDefExists(vmodl_name):
-            return False
-        VmomiSupport.CreateAndLoadManagedType(
-            vmodl_name, name, "vmodl.ManagedObject", "vim.version.version1", None, None
-        )
+            if VmomiSupport.TypeDefExists(vmodl_name):
+                return False
+            VmomiSupport.CreateAndLoadManagedType(
+                vmodl_name,
+                _CONTENT_LIBRARY_TYPE,
+                "vmodl.ManagedObject",
+                "vim.version.version1",
+                None,
+                None,
+            )
     return True
 
 
@@ -194,30 +170,18 @@ def read_events(
     ``events`` means the window really is empty. Auth, permission and network
     failures propagate — a monitoring tool must not read them as a quiet window.
 
-    vCenter names object types in ``EventEx.objectType`` that pyVmomi has no
-    definition for: ``ContentLibrary`` on Content Library events (pyvmomi#1016).
-    pyVmomi then fails the whole page with ``TypeError: ContentLibrary``, so every
-    read whose window held one such event failed. When a read fails that way, the
-    name is registered with pyVmomi as an opaque managed-object type and the read
-    starts again (:func:`_register_placeholder_type`); the event comes back whole.
-    Each name is retried once per read, and at most ``_MAX_UNKNOWN_TYPES`` names.
-    Any other ``TypeError`` propagates unchanged.
+    Some vCenter versions return ContentLibrary in EventEx.objectType, which
+    older pyVmomi versions cannot resolve. On that specific lookup failure,
+    register the fixed compatibility type and restart once with a fresh
+    collector so the event and the rest of its page are preserved.
     """
     limit = MAX_EVENTS_READ if max_events is None else max_events
-    retried: set[str] = set()
-    for _ in range(_MAX_UNKNOWN_TYPES):
-        try:
-            return _read_events_once(event_mgr, filter_spec, limit)
-        except TypeError as exc:
-            name = _unresolvable_type_name(exc)
-            if name is None or name in retried or not _register_placeholder_type(name):
-                raise
-            retried.add(name)
-            _log.warning(
-                "vCenter named an object type pyVmomi does not know (%s); registered "
-                "an opaque placeholder for it and read the events again",
-                name,
-            )
+    try:
+        return _read_events_once(event_mgr, filter_spec, limit)
+    except TypeError as exc:
+        if not _is_missing_content_library_type(exc) or not _register_content_library_type():
+            raise
+    _log.warning("Retrying vCenter event read after a ContentLibrary type lookup failure")
     return _read_events_once(event_mgr, filter_spec, limit)
 
 
