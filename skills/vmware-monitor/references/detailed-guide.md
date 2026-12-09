@@ -193,19 +193,12 @@ npm i -g @openai/codex
 # Or on macOS:
 # brew install --cask codex
 
-# Copy skill to Codex skills directory
-mkdir -p ~/.codex/skills/vmware-monitor
-cp skills/vmware-monitor/SKILL.md ~/.codex/skills/vmware-monitor/SKILL.md
-
-# Copy AGENTS.md to project root
-cp skills/vmware-monitor/SKILL.md ./AGENTS.md
 ```
 
-Then start Codex CLI:
-```bash
-codex --enable skills
-> List all VMs on my ESXi
-```
+Install the entire `skills/vmware-monitor/` directory under `.agents/skills/`
+in the target project, or under `~/.agents/skills/` for all your projects.
+Keep `SKILL.md` and its companion files together so Codex can load the references.
+Start Codex in the target project and select `$vmware-monitor`.
 
 ---
 
@@ -816,7 +809,7 @@ against both the old and the new name, so one file serves both.
 |----------|--------|-------------|----------|
 | **Claude Code** | ✅ Native Skill | `skills/vmware-monitor/SKILL.md` | Anthropic Claude |
 | **Gemini CLI** | ✅ Context file + MCP | `skills/vmware-monitor/SKILL.md` | Google Gemini |
-| **OpenAI Codex CLI** | ✅ Skill + AGENTS.md | `skills/vmware-monitor/SKILL.md` | OpenAI GPT |
+| **OpenAI Codex CLI** | ✅ Native skill | `skills/vmware-monitor/SKILL.md` | OpenAI GPT |
 | **Aider** | ✅ Conventions | `skills/vmware-monitor/SKILL.md` | Any (cloud + local) |
 | **Continue CLI** | ✅ Rules | `skills/vmware-monitor/SKILL.md` | Any (cloud + local) |
 | **Trae IDE** | ✅ Rules | `skills/vmware-monitor/SKILL.md` | Claude/DeepSeek/GPT-4o |

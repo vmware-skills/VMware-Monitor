@@ -306,7 +306,7 @@ nothing in the skill can stop the same credentials being used another way.
 |----------|--------|-------------|
 | Claude Code | Native Skill | `skills/vmware-monitor/SKILL.md` |
 | Gemini CLI | Context file + MCP | `skills/vmware-monitor/SKILL.md` |
-| OpenAI Codex CLI | Skill + AGENTS.md | `skills/vmware-monitor/SKILL.md` |
+| OpenAI Codex CLI | Native skill | `skills/vmware-monitor/SKILL.md` |
 | Aider | Conventions | `skills/vmware-monitor/SKILL.md` |
 | Continue CLI | Rules | `skills/vmware-monitor/SKILL.md` |
 | Trae IDE | Rules | `skills/vmware-monitor/SKILL.md` |

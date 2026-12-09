@@ -119,7 +119,13 @@ cp -r skills/vmware-monitor/. ~/.claude/skills/vmware-monitor/
 claude mcp add vmware-monitor -- vmware-monitor mcp
 ```
 
-##### Codex / Aider / Continue
+##### Codex CLI
+
+将完整的 `skills/vmware-monitor/` 目录安装到目标项目的 `.agents/skills/`，
+或安装到 `~/.agents/skills/` 供所有项目使用。保留 `SKILL.md` 与同目录的配套文件，
+以便 Codex 读取参考资料。在目标项目中启动 Codex 并选择 `$vmware-monitor`。
+
+##### Aider / Continue
 
 ```bash
 # 云端
@@ -546,7 +552,7 @@ vmware-policy ≥ 1.18 下仍然生效（`vmware-audit policy` 会列出因改�
 |------|------|---------|---------|
 | **Claude Code** | ✅ 原生技能 | `skills/vmware-monitor/SKILL.md` | Anthropic Claude |
 | **Gemini CLI** | ✅ 上下文文件 + MCP | `skills/vmware-monitor/SKILL.md` | Google Gemini |
-| **Codex CLI** | ✅ Skill + AGENTS.md | `skills/vmware-monitor/SKILL.md` | OpenAI GPT |
+| **Codex CLI** | ✅ 原生 Skill | `skills/vmware-monitor/SKILL.md` | OpenAI GPT |
 | **Aider** | ✅ 约定文件 | `skills/vmware-monitor/SKILL.md` | 任意（云端 + 本地） |
 | **Continue CLI** | ✅ 规则文件 | `skills/vmware-monitor/SKILL.md` | 任意（云端 + 本地） |
 | **Trae IDE** | ✅ Rules | `skills/vmware-monitor/SKILL.md` | Claude/DeepSeek/GPT-4o |
