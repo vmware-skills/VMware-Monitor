@@ -623,8 +623,8 @@ def investigate_vm_cmd(
     """"What is happening around this VM?" — correlated drill-down.
 
     Aggregates the VM's state, its host/cluster/datastore context, snapshots,
-    alarms, live performance, and a merged event timeline correlating recent
-    events from the VM, host, cluster and datastores. Pass --html for an offline,
+    alarms, live performance, and the VM’s own recent event timeline. Related
+    infrastructure state and alarms remain context. Pass --html for an offline,
     shareable snapshot (drill-down detail in collapsible sections).
     """
     from vmware_monitor.ops.investigate_vm import get_vm_investigation_bundle

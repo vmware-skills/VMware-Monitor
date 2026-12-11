@@ -220,8 +220,10 @@ def register_tools(mcp, runtime):
         Use this instead of stitching get_vm_info + list_vm_snapshots + get_alarms +
         get_vm_performance + get_events yourself. Returns one correlated bundle (not the
         list envelope): the VM's state, its host, cluster and backing datastores, its
-        snapshots and triggered alarms, live performance, and a merged event timeline
-        across VM/host/cluster/datastore (newest first). All reads are batched.
+        snapshots and triggered alarms, live performance, and the VM’s own event
+        timeline (newest first). Host/cluster/datastore state and alarms remain
+        context; use investigate_host or investigate_datastore for their events.
+        All reads are batched.
         Explain it in operational language; do not dump it raw.
 
         Reach for it after get_cluster_health_summary names a problem VM, or when asked

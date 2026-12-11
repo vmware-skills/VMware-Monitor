@@ -6,8 +6,8 @@ model never sees raw inventory, it explains the aggregated result in operational
 language:
 
     VM state  ·  host it runs on  ·  cluster context  ·  backing datastores
-    snapshots  ·  triggered alarms  ·  live performance  ·  a merged event
-    timeline correlating the VM, its host, its cluster and its datastores.
+    snapshots  ·  triggered alarms  ·  live performance  ·  the VM’s own event
+    timeline. Host/cluster/datastore state and alarms remain contextual.
 
 Read-only. All cross-object reads go through the batched ``_collect_objects`` /
 ``_correlate`` helpers (never a lazy pyVmomi attribute per object) so the bundle
@@ -102,7 +102,7 @@ def get_vm_investigation_bundle(si: ServiceInstance, vm_name: str, hours: int = 
         dict with ``object`` (VM state), ``host``/``cluster`` context (None if not
         placed), ``datastores``, ``snapshots``, ``alarms`` (across VM/host/cluster/
         datastore), ``performance`` (live, or a note when powered off), ``timeline``
-        (merged, newest-first, cross-entity), plus ``hours``, ``snapshot`` and
+        (VM-scoped, newest-first), plus ``hours``, ``snapshot`` and
         ``customization_hint``.
     """
     vm = find_vm_by_name(si, vm_name)
@@ -148,13 +148,11 @@ def get_vm_investigation_bundle(si: ServiceInstance, vm_name: str, hours: int = 
 
     # Pass 4 — backing datastores (one batched read for all of them).
     ds_dicts: list[dict] = []
-    ds_entities: list[tuple] = []
     ds_triggered: list[tuple] = []
     if ds_refs:
         for ref, dp in _collect_objects(si, ds_refs, vim.Datastore, _correlate.DS_CTX_PROPS):
             d = _correlate.format_datastore(dp)
             ds_dicts.append(d)
-            ds_entities.append(("datastore", d["name"], ref))
             ds_triggered.append(("datastore", d["name"], dp.get("triggeredAlarmState")))
 
     # Alarms across every correlated entity, names resolved in one batched call.
@@ -170,18 +168,11 @@ def get_vm_investigation_bundle(si: ServiceInstance, vm_name: str, hours: int = 
         ],
     )
 
-    # Merged event timeline — VM first so its scope wins de-dup.
-    entities = [
-        ("vm", object_dict["name"], vm),
-        ("host", host_name, host_ref),
-        ("cluster", cluster_name, cluster_ref),
-        *ds_entities,
-    ]
-    # Two values on purpose: an empty timeline because nothing happened and an
-    # empty timeline because this endpoint has no event service must not look
-    # the same to whoever reads the bundle.
+    # Keep the timeline about the requested VM. Infrastructure context and
+    # alarms above remain correlated, but unrelated host sensor/status events
+    # must not crowd out the VM's own history (including an empty history).
     timeline, timeline_unavailable, timeline_note = _correlate.entity_timeline(
-        si, entities, hours=hours
+        si, [("vm", object_dict["name"], vm)], hours=hours
     )
 
     # Snapshots + live performance reuse the existing read-only ops.

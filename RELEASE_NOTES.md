@@ -1,8 +1,10 @@
-## v2.6.5 — Event and capacity reporting corrections
+## v2.6.5 — Event, VM investigation and capacity reporting corrections
 
 Show event objects with safe terminal formatting and fallback names; classify successful DRS migrations as informational. Report thin-provisioned capacity as context while flagging high actual utilization separately from vCenter alarms.
 
-中文：修正事件对象显示和 DRS 成功迁移分级；薄置备容量作为上下文，实际占用告警与 vCenter 告警分开。
+VM investigation now queries only the selected VM’s event history, retaining related infrastructure state and alarms as context. Unrelated host hardware sensor events no longer populate the VM timeline.
+
+中文：VM 调查时间线仅查询所选虚拟机的事件，保留关联基础设施状态和告警，避免主机硬件状态事件混入；修正事件对象显示和 DRS 成功迁移分级；薄置备容量作为上下文，实际占用告警与 vCenter 告警分开。
 
 ## v2.6.1 — Security documentation and Gemini extension packaging
 

@@ -2,6 +2,8 @@
 
 # VMware-Monitor
 
+VM investigation keeps its event timeline scoped to the selected VM. Related host, cluster and datastore state and alarms remain context; investigate those objects separately for their event history.
+
 <a id="readme-overview"></a>
 
 Find what needs attention across VMware infrastructure, with evidence.
