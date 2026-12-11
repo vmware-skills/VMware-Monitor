@@ -53,7 +53,7 @@ vmware-monitor investigate datastore <name> [--hours <n>] [--html] [--html-path 
 ```
 
 - "What is happening around this object?" — one call *correlates* the object with its surrounding infrastructure and recent history, so the model explains an aggregated result instead of stitching several tools. Read-only; all cross-object reads are batched (cheap on large fleets).
-- **vm**: VM state, the host it runs on, its cluster context, backing datastores, snapshots, alarms (across VM/host/cluster/datastore), live performance, and a merged newest-first **event timeline** correlating the VM/host/cluster/datastore.
+- **vm**: VM state, the host it runs on, its cluster context, backing datastores, snapshots, alarms (across VM/host/cluster/datastore), live performance, and the selected VM’s own newest-first **event timeline**. Related infrastructure state and alarms remain context; investigate those objects separately for their events.
 - **host**: host state (connection, CPU/memory, ESXi version, uptime), cluster context, a rollup of the VMs it runs, mounted datastores, alarms, performance, correlated timeline.
 - **datastore**: capacity/free/accessibility, the hosts mounting it, a rollup of the VMs it backs, alarms, correlated timeline (per-datastore latency is a separate perf report, not included).
 - `--hours`: event-timeline look-back window (default 24).
