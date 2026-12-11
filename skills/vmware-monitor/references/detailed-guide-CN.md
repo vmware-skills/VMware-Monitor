@@ -195,7 +195,7 @@ vmware-monitor health alarms --target home-esxi
 |------|------|---------|
 | **"有什么着火了？"**（全集群） | `vmware-monitor summary` | 每个集群的主机 + VM 电源 + 实时 CPU/内存 + 告警 → Top-N 异常榜 + 每集群状态 |
 | **"现在该关注什么？"**（全 vCenter） | `vmware-monitor attention` | 所有 vCenter 合并成一个全局排序的异常榜；连不上的目标优雅降级 |
-| **"这个 VM 周围在发生什么？"** | `vmware-monitor investigate vm <名>` | VM 状态 + 所在主机 + 集群 + 背后数据存储 + 快照 + 告警 + 性能 + 合并事件时间线 |
+| **"这个 VM 周围在发生什么？"** | `vmware-monitor investigate vm <名>` | VM 状态 + 所在主机 + 集群 + 背后数据存储 + 快照 + 告警 + 性能 + 仅该 VM 的事件时间线 |
 | **"这个主机周围在发生什么？"** | `vmware-monitor investigate host <名>` | 主机状态 + 集群 + 其上的 VM + 挂载的数据存储 + 告警 + 性能 + 关联时间线 |
 | **"这个数据存储周围在发生什么？"** | `vmware-monitor investigate datastore <名>` | 容量/剩余 + 挂载它的主机 + 落在其上的 VM + 告警 + 关联时间线 |
 
