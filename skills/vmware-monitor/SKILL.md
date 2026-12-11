@@ -124,7 +124,7 @@ an agent can follow directly. Example: `references/capabilities.md`.
 Offer the levels progressively — do **not** ask for details the environment already fixes:
 1. **Start at the top** --> `get_cross_vcenter_attention` (CLI: `vmware-monitor attention`) for "what needs attention now?" across every vCenter. If only one vCenter is configured, skip straight to its `get_cluster_health_summary` — no need to ask which target
 2. **Offer to drill into an object** the top-issues list points at. Ask *which level* only when it is genuinely ambiguous:
-   - a VM --> `investigate_vm` (CLI: `vmware-monitor investigate vm <name>`) → VM state, recent events, snapshots, alarms & recent changes, the host it runs on, the cluster context, the datastores backing it, performance signals, and the VM’s own event timeline (use host/datastore investigation for their events)
+   - a VM --> `investigate_vm` (CLI: `vmware-monitor investigate vm <name>`) → VM state and events, snapshots, alarms, host/cluster/datastore context and performance. The timeline contains only the VM’s own events; investigate related objects separately for their events
    - a host --> `investigate_host` (CLI: `investigate host <name>`) → host state, cluster context, the VMs it runs, mounted datastores, alarms, performance, correlated timeline
    - a datastore --> `investigate_datastore` (CLI: `investigate datastore <name>`) → capacity/free, mounting hosts, VMs it backs, alarms, correlated timeline
 3. **Widen or narrow** on request --> `--hours 72` for a longer event window; the bundle ends with a hint listing what is adjustable
