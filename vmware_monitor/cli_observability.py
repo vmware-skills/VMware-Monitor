@@ -159,7 +159,7 @@ def capacity_datastores(
     limit: LimitOption = None,
 ) -> None:
     """Datastore capacity with thin-provisioning over-commit."""
-    from vmware_monitor.ops.capacity import DATASTORE_OVERCOMMIT_WARN_PCT, get_datastore_capacity
+    from vmware_monitor.ops.capacity import get_datastore_capacity
 
     si, _, tgt = get_connection(target, config)
     result = get_datastore_capacity(si, limit=limit)
@@ -175,7 +175,7 @@ def capacity_datastores(
     table.add_column("Over-commit %", justify="right")
     for r in rows:
         oc = r["overcommit_pct"]
-        oc_style = "red" if oc > DATASTORE_OVERCOMMIT_WARN_PCT else "yellow" if oc > 80 else "green"
+        oc_style = "white"  # informational allocation ratio, not physical utilization
         table.add_row(
             r["name"],
             r["type"],
@@ -623,8 +623,8 @@ def investigate_vm_cmd(
     """"What is happening around this VM?" — correlated drill-down.
 
     Aggregates the VM's state, its host/cluster/datastore context, snapshots,
-    alarms, live performance, and a merged event timeline correlating recent
-    events from the VM, host, cluster and datastores. Pass --html for an offline,
+    alarms, live performance, and the VM’s own recent event timeline. Related
+    infrastructure state and alarms remain context. Pass --html for an offline,
     shareable snapshot (drill-down detail in collapsible sections).
     """
     from vmware_monitor.ops.investigate_vm import get_vm_investigation_bundle

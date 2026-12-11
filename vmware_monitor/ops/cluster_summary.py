@@ -28,7 +28,7 @@ from vmware_policy import sanitize
 
 from vmware_monitor.ops._collect import _collect, _collect_objects
 from vmware_monitor.ops.alarm_triage import build_alarm_issues, staleness_rank
-from vmware_monitor.ops.capacity import DATASTORE_OVERCOMMIT_WARN_PCT, overcommit_pct
+
 from vmware_monitor.ops.endpoint import get_endpoint_identity
 
 if TYPE_CHECKING:
@@ -272,7 +272,7 @@ def get_cluster_health_summary(
     One batched pass each over clusters, hosts, (optionally) VMs, and datastores —
     four server-side ``RetrievePropertiesEx`` calls, not one per object (plus one
     batched call to resolve alarm names, and one for the mount lists of any
-    over-committed datastores). Rolls host utilisation, VM
+    datastores with high actual usage). Rolls host utilisation, VM
     power state, and triggered alarms up to the owning cluster, assigns an
     opinionated ``status``, and flattens the individual anomalies into a ranked
     ``top_issues`` focus list — the headline for large fleets, where scanning
@@ -296,7 +296,7 @@ def get_cluster_health_summary(
             worst_status).
           - ``top_issues``: ranked list (worst first, capped at top_n) of the
             individual anomalies — disconnected hosts, triggered alarms,
-            capacity/HA problems and over-committed datastores — each with
+            capacity/HA problems and datastores with high actual usage — each with
             severity, object, cluster, detail,
             and a drill-down hint.
           - ``issues_total``: total anomalies found before the top_n cap.
@@ -475,9 +475,7 @@ def get_cluster_health_summary(
             if str(p.get("runtime.powerState")) == "poweredOn":
                 rec["vms_on"] += 1
 
-    # Pass 4 — datastores: thin-provisioning over-commit. On the lab vCenter
-    # (2026-09-15) datastore1 was promised 216.5% of its capacity, red in
-    # `capacity datastores`, and this summary listed six issues without it.
+    # Pass 4: actual occupancy, independent of provisioned thin allocation.
     host_issues.extend(_datastore_issues(si, host_to_cluster, clusters))
 
     result = _finalize(si, list(clusters.values()), include_vms, raw_alarms, host_issues, top_n)
@@ -486,7 +484,7 @@ def get_cluster_health_summary(
 
 
 #: Capacity fields only. ``host`` carries a mount record per host — hundreds on a
-#: shared datastore — so it is read afterwards, for over-committed datastores alone.
+#: shared datastore — so it is read afterwards, for datastores with high actual usage alone.
 _DATASTORE_PROPS = ["name", "summary.capacity", "summary.freeSpace", "summary.uncommitted"]
 
 _DATASTORE_DRILLDOWN = "get_datastore_capacity, then investigate_datastore"
@@ -517,17 +515,17 @@ def cli_drilldown(issue: dict) -> str:
 
 
 def _datastore_pct(p: dict) -> float | None:
-    """The datastore's over-commit %, when it is above the warning line; else None."""
-    pct = overcommit_pct(
-        float(p.get("summary.capacity") or 0),
-        float(p.get("summary.freeSpace") or 0),
-        float(p.get("summary.uncommitted") or 0),
-    )
-    return pct if pct is not None and pct > DATASTORE_OVERCOMMIT_WARN_PCT else None
+    """Actual occupied capacity; >=90% is a local heuristic, not a vCenter alarm."""
+    capacity = float(p.get("summary.capacity") or 0)
+    free = p.get("summary.freeSpace")
+    if capacity <= 0 or free is None or not 0 <= float(free) <= capacity:
+        return None
+    used = (capacity - float(free)) / capacity * 100
+    return round(used, 1) if used >= 90 else None
 
 
 def _datastore_issues(si: ServiceInstance, host_to_cluster: dict, clusters: dict) -> list[dict]:
-    """Over-committed datastores as capacity issues; a failed read is one warning.
+    """Physically nearly-full datastores as capacity issues; a failed read is one warning.
 
     Degrades like ``_root_alarm_states``: a vCenter that will not answer for its
     datastores must not take the hosts, alarms and clusters already read down
@@ -550,7 +548,7 @@ def _datastore_issues(si: ServiceInstance, host_to_cluster: dict, clusters: dict
                 "scope": "vcenter",
                 "cluster": _VCENTER_SCOPE,
                 "detail": (
-                    f"datastore over-commit could not be read ({type(exc).__name__}: {exc}) — "
+                    f"datastore capacity could not be read ({type(exc).__name__}: {exc}) — "
                     f"this view is incomplete, not clear"
                 ),
                 "drilldown": _DATASTORE_DRILLDOWN,
@@ -567,7 +565,7 @@ def _datastore_issues(si: ServiceInstance, host_to_cluster: dict, clusters: dict
 def _datastore_issue(
     p: dict, mounts: list | None, host_to_cluster: dict, clusters: dict
 ) -> dict | None:
-    """A capacity issue for a datastore over-committed past the capacity view's line.
+    """A capacity issue based on actual occupancy, independent of thin overcommit.
 
     Attributed to the cluster of a host that mounts it — the first one found, for
     a datastore shared across clusters — or to the standalone bucket when none of
@@ -579,8 +577,6 @@ def _datastore_issue(
     if pct is None:
         return None
     capacity = float(p.get("summary.capacity") or 0)
-    free = float(p.get("summary.freeSpace") or 0)
-    uncommitted = float(p.get("summary.uncommitted") or 0)
     # A mount record whose mountInfo says it is not mounted does not tie the
     # datastore to that host's cluster.
     mounted = [
@@ -593,7 +589,6 @@ def _datastore_issue(
         cname = _STANDALONE
     if cname not in clusters:
         return None
-    provisioned_gb = round(((capacity - free) + uncommitted) / 1024**3, 1)
     capacity_gb = round(capacity / 1024**3, 1)
     return {
         "severity": "warning",
@@ -602,8 +597,8 @@ def _datastore_issue(
         "scope": "datastore",
         "cluster": cname,
         "detail": (
-            f"thin-provisioned to {pct}% of capacity ({provisioned_gb} of "
-            f"{capacity_gb} GB promised) — can fill while it shows free space"
+            f"actual datastore usage {pct}% of {capacity_gb} GB "
+            f"(local >=90% capacity heuristic, not a vCenter alarm); review free space and growth"
         ),
         "_mag": pct,
         "drilldown": _DATASTORE_DRILLDOWN,
@@ -714,7 +709,7 @@ def _finalize(
                 status = "warn" if status == "ok" else status
                 attention = [
                     *attention,
-                    f"datastore {issue['object']} thin-provisioned to {issue['_mag']}%",
+                    f"datastore {issue['object']} actual usage {issue['_mag']}%",
                 ]
         rec["status"] = status
         rec["attention"] = attention

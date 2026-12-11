@@ -284,7 +284,8 @@ def _get_event_entity(event: object) -> str | None:
         obj = getattr(event, attr, None)
         if obj:
             name = getattr(obj, "name", None)
-            return sanitize(name) if name else None
+            if name:
+                return sanitize(name)
     return None
 
 

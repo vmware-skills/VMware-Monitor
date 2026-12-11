@@ -24,7 +24,6 @@ CRITICAL_EVENTS = {
 
 WARNING_EVENTS = {
     "VmFailoverFailed",
-    "DrsVmMigratedEvent",
     "DrsSoftRuleViolationEvent",
     "VmFailedToRebootGuestEvent",
     "DVPortgroupReconfiguredEvent",
@@ -35,6 +34,7 @@ WARNING_EVENTS = {
 
 
 INFO_EVENTS = {
+    "DrsVmMigratedEvent",
     "VmPoweredOnEvent",
     "VmPoweredOffEvent",
     "VmMigratedEvent",

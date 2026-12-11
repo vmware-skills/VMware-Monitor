@@ -2,6 +2,8 @@
 
 # VMware-Monitor
 
+VM investigation keeps its event timeline scoped to the selected VM. Related host, cluster and datastore state and alarms remain context; investigate those objects separately for their event history.
+
 <a id="readme-overview"></a>
 
 Find what needs attention across VMware infrastructure, with evidence.
@@ -29,7 +31,7 @@ Synthetic-data GIF; video includes redacted historical screenshots. [Download th
 Get one useful read-only result from one vCenter:
 
 ```sh
-uv tool install vmware-monitor==2.6.2
+uv tool install vmware-monitor==2.6.5
 vmware-monitor init
 vmware-monitor doctor
 vmware-monitor attention
@@ -39,7 +41,7 @@ Requires uv and Python >=3.10. `init` prompts for your target and credentials lo
 
 After `doctor` passes, check that `attention` returns readable facts for the intended target. An unreachable target or missing permissions is a setup blocker, not a healthy result. [Setup and troubleshooting](https://github.com/vmware-skills/VMware-Monitor/blob/main/skills/vmware-monitor/references/setup-guide.md#configuration).
 
-One-click installs, after `init`: [Claude Desktop extension (.mcpb)](https://github.com/vmware-skills/VMware-Monitor/releases/download/v2.6.2/vmware-monitor-2.6.2.mcpb) · [Install in VS Code](https://insiders.vscode.dev/redirect/mcp/install?name=vmware-monitor&config=%7B%22type%22%3A%22stdio%22%2C%22command%22%3A%22uvx%22%2C%22args%22%3A%5B%22--from%22%2C%22vmware-monitor%3D%3D2.6.2%22%2C%22vmware-monitor-mcp%22%5D%7D). Both run the same pinned 2.6.2 server and read the configuration `init` wrote.
+One-click installs, after `init`: [Claude Desktop extension (.mcpb)](https://github.com/vmware-skills/VMware-Monitor/releases/download/v2.6.5/vmware-monitor-2.6.5.mcpb) · [Install in VS Code](https://insiders.vscode.dev/redirect/mcp/install?name=vmware-monitor&config=%7B%22type%22%3A%22stdio%22%2C%22command%22%3A%22uvx%22%2C%22args%22%3A%5B%22--from%22%2C%22vmware-monitor%3D%3D2.6.5%22%2C%22vmware-monitor-mcp%22%5D%7D). Both run the same pinned 2.6.5 server and read the configuration `init` wrote.
 
 For agent-host installation, use the [setup guide](https://github.com/vmware-skills/VMware-Monitor/blob/main/skills/vmware-monitor/references/setup-guide.md) and [Cursor, Codex, Gemini CLI, Cline and local-model examples](https://github.com/vmware-skills/marketplace/blob/main/docs/agent-hosts.md).
 
@@ -69,3 +71,5 @@ Part of [VMware Skills](https://github.com/vmware-skills/marketplace): 15 skills
 <a id="readme-license"></a>
 
 [Share setup progress or a first result](https://github.com/vmware-skills/marketplace/issues/new?template=setup-feedback.yml) · [Using it at your organization?](https://github.com/orgs/vmware-skills/discussions/71) · [Report a bug](https://github.com/vmware-skills/VMware-Monitor/issues) · [MIT](https://github.com/vmware-skills/VMware-Monitor/blob/main/LICENSE)
+
+Events now show the affected object. Successful DRS migrations are informational. Provisioned overcommit remains capacity context; only actual datastore usage >=90% triggers the local capacity heuristic (not a vCenter alarm). Growth rates require historical evidence and are not inferred from a snapshot.

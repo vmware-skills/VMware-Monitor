@@ -51,7 +51,7 @@ Read-only VMware vCenter/ESXi monitoring — 33 MCP tools, zero destructive code
 ## Quick Install
 
 ```bash
-uv tool install vmware-monitor==2.6.2
+uv tool install vmware-monitor==2.6.5
 vmware-monitor doctor
 ```
 
@@ -124,7 +124,7 @@ an agent can follow directly. Example: `references/capabilities.md`.
 Offer the levels progressively — do **not** ask for details the environment already fixes:
 1. **Start at the top** --> `get_cross_vcenter_attention` (CLI: `vmware-monitor attention`) for "what needs attention now?" across every vCenter. If only one vCenter is configured, skip straight to its `get_cluster_health_summary` — no need to ask which target
 2. **Offer to drill into an object** the top-issues list points at. Ask *which level* only when it is genuinely ambiguous:
-   - a VM --> `investigate_vm` (CLI: `vmware-monitor investigate vm <name>`) → VM state, recent events, snapshots, alarms & recent changes, the host it runs on, the cluster context, the datastores backing it, performance signals, and a correlated event timeline
+   - a VM --> `investigate_vm` (CLI: `vmware-monitor investigate vm <name>`) → VM state and events, snapshots, alarms, host/cluster/datastore context and performance. The timeline contains only the VM’s own events; investigate related objects separately for their events
    - a host --> `investigate_host` (CLI: `investigate host <name>`) → host state, cluster context, the VMs it runs, mounted datastores, alarms, performance, correlated timeline
    - a datastore --> `investigate_datastore` (CLI: `investigate datastore <name>`) → capacity/free, mounting hosts, VMs it backs, alarms, correlated timeline
 3. **Widen or narrow** on request --> `--hours 72` for a longer event window; the bundle ends with a hint listing what is adjustable
@@ -167,7 +167,7 @@ Offer the levels progressively — do **not** ask for details the environment al
 | `list_all_datastores` | Datastores with capacity, free space, type |
 | `list_all_clusters` | Clusters with host count, DRS/HA status |
 | `get_cluster_health_summary` | One-glance triage across all clusters — ranked `top_issues` focus list + per-cluster rollup with opinionated `status`. Params: `cluster_filter`, `include_vms`, `top_n`. Render per `references/health-summary-template.md` |
-| `investigate_vm` | "What is happening around this VM?" — correlated drill-down with a merged, newest-first **event timeline** (contents listed in the workflow above). Params: `vm_name`, `hours`. Aggregated in the tool; explain, don't dump raw |
+| `investigate_vm` | "What is happening around this VM?" — correlated drill-down with the VM’s own newest-first **event timeline** (contents listed in the workflow above). Params: `vm_name`, `hours`. Aggregated in the tool; explain, don't dump raw |
 | `investigate_host` | Same correlated drill-down around an ESXi host. Params: `host_name`, `hours` |
 | `investigate_datastore` | Same correlated drill-down around a datastore. Params: `datastore_name`, `hours` |
 | `get_cross_vcenter_attention` | "What needs attention now?" across **every** configured vCenter — one globally-ranked `top_issues` list (each tagged with its `vcenter`) + per-target rollup; unreachable targets degrade gracefully. Params: `cluster_filter`, `top_n` |
@@ -271,7 +271,7 @@ Config example: `references/setup-guide.md`.
 ## Setup
 
 ```bash
-uv tool install vmware-monitor==2.6.2
+uv tool install vmware-monitor==2.6.5
 vmware-monitor init      # guided: prompts for host/user/password, writes config + .env (chmod 600), then verifies
 ```
 

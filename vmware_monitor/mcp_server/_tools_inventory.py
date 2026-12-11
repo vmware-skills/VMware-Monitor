@@ -174,8 +174,8 @@ def register_tools(mcp, runtime):
         api_type/version/build of this connection, distinct from inventory hosts.
         Lead with ``top_issues`` (worst first), show ``clusters`` as context,
         always echo ``customization_hint`` last.
-        Point-in-time — no trending. ``top_issues`` includes datastores thin-provisioned
-        past 100% of capacity (kind capacity, scope datastore), attributed to the
+        Point-in-time — no trending. ``top_issues`` includes datastores with actual usage >=90%
+        (local heuristic, not a vCenter alarm; provisioned overcommit alone is informational) (kind capacity, scope datastore), attributed to the
         cluster of a host that mounts them; get_datastore_capacity has the full table.
         Alarm issues carry ``condition_now`` and ``acknowledged_days``. Only a
         ``cleared`` alarm (its condition is read to be false now) ranks after live
@@ -220,8 +220,10 @@ def register_tools(mcp, runtime):
         Use this instead of stitching get_vm_info + list_vm_snapshots + get_alarms +
         get_vm_performance + get_events yourself. Returns one correlated bundle (not the
         list envelope): the VM's state, its host, cluster and backing datastores, its
-        snapshots and triggered alarms, live performance, and a merged event timeline
-        across VM/host/cluster/datastore (newest first). All reads are batched.
+        snapshots and triggered alarms, live performance, and the VM’s own event
+        timeline (newest first). Host/cluster/datastore state and alarms remain
+        context; use investigate_host or investigate_datastore for their events.
+        All reads are batched.
         Explain it in operational language; do not dump it raw.
 
         Reach for it after get_cluster_health_summary names a problem VM, or when asked

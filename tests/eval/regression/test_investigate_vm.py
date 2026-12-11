@@ -3,7 +3,7 @@
 Locks the object-centered drill-down added for the issue #31 follow-up. The bundle
 must (a) raise a *teaching* error for an unknown VM, (b) walk the object graph
 (VM -> host -> cluster -> datastores) via batched reads only, (c) aggregate alarms
-across every correlated scope with names resolved in one batched call, (d) merge a
+across every correlated scope with names resolved in one batched call, (d) return the VM’s own
 newest-first, de-duplicated, severity-tagged event timeline, and (e) never let a
 crafted object name inject into the offline HTML.
 
@@ -282,3 +282,49 @@ def test_entity_timeline_severity_threshold(monkeypatch):
     si = types.SimpleNamespace(RetrieveContent=lambda: types.SimpleNamespace(eventManager=object()))
     tl, _unavailable, _note = _correlate.entity_timeline(si, [("vm", "web-01", ref)], min_severity="warning")
     assert [e["event_type"] for e in tl] == ["HostConnectionLostEvent"]
+
+
+@pytest.mark.parametrize("has_vm_event", [True, False])
+def test_vm_timeline_excludes_unrelated_host_events(monkeypatch, has_vm_event):
+    # Exercise the actual timeline aggregator, not a stub returning the expected
+    # rows: a quiet VM on a noisy host must stay quiet, with context preserved.
+    real_timeline = _correlate.entity_timeline
+    _install_graph(monkeypatch, host_alarms=[("yellow", "Host memory")])
+    monkeypatch.setattr(_correlate, "entity_timeline", real_timeline)
+    vm_ref = investigate_vm.find_vm_by_name(None, "web-01")
+    vm_event = vim.event.VmPoweredOnEvent(
+        key=901, createdTime=datetime(2026, 12, 10, tzinfo=timezone.utc),
+        fullFormattedMessage="VM powered on",
+    )
+    host_event = vim.event.HostEvent(
+        key=902, createdTime=datetime(2026, 12, 11, tzinfo=timezone.utc),
+        fullFormattedMessage="Hardware Sensor Status: Processor Green",
+    )
+    reads = []
+
+    def read_events(mgr, ref, begin, now):
+        reads.append(ref)
+        events = ([vm_event] if has_vm_event else []) if ref is vm_ref else [host_event]
+        return health.EventRead(tuple(events), False)
+
+    monkeypatch.setattr(_correlate, "_entity_events", read_events)
+    si = types.SimpleNamespace(RetrieveContent=lambda: types.SimpleNamespace(eventManager=object()))
+    bundle = investigate_vm.get_vm_investigation_bundle(si, "web-01")
+    assert reads == [vm_ref]
+    assert [e["message"] for e in bundle["timeline"]] == (["VM powered on"] if has_vm_event else [])
+    assert all(e["scope"] == "vm" and e["entity"] == "web-01" for e in bundle["timeline"])
+    assert bundle["host"]["name"] == "esxi-09"
+    assert any(a["scope"] == "host" for a in bundle["alarms"])
+    html = render_bundle_html(bundle, "vm", "test-target", datetime.now(timezone.utc))
+    assert "Hardware Sensor Status" not in html
+
+
+def test_vm_timeline_refusal_is_not_reported_as_quiet(monkeypatch):
+    real_timeline = _correlate.entity_timeline
+    _install_graph(monkeypatch)
+    monkeypatch.setattr(_correlate, "entity_timeline", real_timeline)
+    monkeypatch.setattr(_correlate, "_entity_events", lambda *args: None)
+    si = types.SimpleNamespace(RetrieveContent=lambda: types.SimpleNamespace(eventManager=object()))
+    bundle = investigate_vm.get_vm_investigation_bundle(si, "web-01")
+    assert bundle["timeline"] == []
+    assert bundle["timeline_unavailable"]
