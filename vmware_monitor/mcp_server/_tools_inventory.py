@@ -174,8 +174,8 @@ def register_tools(mcp, runtime):
         api_type/version/build of this connection, distinct from inventory hosts.
         Lead with ``top_issues`` (worst first), show ``clusters`` as context,
         always echo ``customization_hint`` last.
-        Point-in-time — no trending. ``top_issues`` includes datastores thin-provisioned
-        past 100% of capacity (kind capacity, scope datastore), attributed to the
+        Point-in-time — no trending. ``top_issues`` includes datastores with actual usage >=90%
+        (local heuristic, not a vCenter alarm; provisioned overcommit alone is informational) (kind capacity, scope datastore), attributed to the
         cluster of a host that mounts them; get_datastore_capacity has the full table.
         Alarm issues carry ``condition_now`` and ``acknowledged_days``. Only a
         ``cleared`` alarm (its condition is read to be false now) ranks after live

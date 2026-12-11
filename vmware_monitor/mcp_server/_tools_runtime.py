@@ -379,7 +379,7 @@ def register_tools(mcp, runtime):
 
         Returns the list envelope with a real ``total``: capacity_gb, free_gb,
         committed_gb, provisioned_gb, used_pct, overcommit_pct, riskiest first. Adds the
-        risk signal list_all_datastores lacks — overcommit_pct over 100% means more
+        allocation context list_all_datastores lacks — overcommit_pct over 100% means more
         space is promised to VMs than physically exists, so a thin datastore can fill up
         while still showing free space. Point-in-time.
 

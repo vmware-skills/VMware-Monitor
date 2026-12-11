@@ -1,3 +1,9 @@
+## v2.6.5 — Event and capacity reporting corrections
+
+Show event objects with safe terminal formatting and fallback names; classify successful DRS migrations as informational. Report thin-provisioned capacity as context while flagging high actual utilization separately from vCenter alarms.
+
+中文：修正事件对象显示和 DRS 成功迁移分级；薄置备容量作为上下文，实际占用告警与 vCenter 告警分开。
+
 ## v2.6.1 — Security documentation and Gemini extension packaging
 
 Released 2026-11-09.
@@ -2356,3 +2362,6 @@ Extracted from [VMware-AIops](https://github.com/vmware-skills/VMware-AIops) as 
 | 6.5 | Compatible |
 
 Requires Python >= 3.10, pyVmomi >= 8.0.3.0.
+
+Unreleased: event object column; successful DRS migrations informational; thin overcommit alone no longer raises attention. Actual datastore usage >=90% remains a local capacity heuristic.
+未发布：事件增加对象列；DRS 成功迁移归信息级；精简置备超配本身不触发 attention，实际使用率 >=90% 保留工具自身容量提示。

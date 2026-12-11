@@ -17,6 +17,7 @@ from typing import Optional, Annotated
 
 import typer
 from rich.table import Table
+from rich.markup import escape
 
 from vmware_monitor import cli_access, cli_observability, cli_vsphere91
 from vmware_monitor.cli_base import (
@@ -215,13 +216,14 @@ def health_events(
     table.add_column("Severity")
     table.add_column("Time")
     table.add_column("Type", style="cyan")
+    table.add_column("Object")
     table.add_column("Message")
     for e in events:
         style = {"critical": "red", "warning": "yellow", "unknown": "yellow"}.get(
             e["severity"], "white"
         )
         table.add_row(
-            f"[{style}]{e['severity']}[/]", e["time"], e["event_type"], e["message"][:120]
+            f"[{style}]{e['severity']}[/]", e["time"], e["event_type"], escape(e.get("entity_name") or "unknown"), escape(e["message"][:120])
         )
     console.print(table)
     if note:
