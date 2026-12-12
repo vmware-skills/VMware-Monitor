@@ -148,7 +148,7 @@ companion-skill calls an agent can follow. Examples: `references/capabilities.md
 
 ### Pre-Migration Assessment ("what can move, and together with what?")
 1. Summarise --> `vmware-monitor migration assess` (MCP: `get_migration_assessment`). Read `summary` and `coverage_gaps` first; per-VM detail is on request
-2. Show the worst VMs first --> `migration candidates --readiness blocked|unmeasured` (MCP: `list_migration_candidates`) returns a top-N page; the envelope reports `truncated`/`total` with a hint — raise `--limit` or narrow with filters to see the rest (this is not offset paging). `ready` means "readable with no blocker", not target compatibility
+2. Show the worst VMs first --> `migration candidates --readiness blocked|unmeasured` (MCP: `list_migration_candidates`) returns a top-N page; `truncated`/`total` plus a hint say when rows were cut — raise `--limit` or narrow filters, never offset paging. `ready` means "readable with no blocker", not target compatibility
 3. Respect the gaps --> NSX/AVI/Aria/VKS evidence, guest OS support, target profiles and L2 traffic are unmeasured; a clean dependency graph is not proof of independence
 4. Keep advice separate from execution --> waves are advisory; this skill never migrates. Use `vmware-aiops` for the move and the companion skills for the gaps
 5. **If scope is unknown** --> cluster/folder/vApp values are required, and an unknown value is a teaching error, not an empty result. `--destination <dir>` writes HTML + CSV. Details: [`references/migration-assessment.md`](references/migration-assessment.md)

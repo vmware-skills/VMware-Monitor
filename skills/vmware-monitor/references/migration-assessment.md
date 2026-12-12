@@ -50,6 +50,13 @@ zero. A returned `SnapshotInfo` whose root list cannot be read makes the VM
 `unmeasured`. Required collections such as `config.hardware.device` stay
 `unmeasured` when absent.
 
+**Known assumption**: the shared `_collect` helper builds its result from the
+PropertyCollector `propSet` only and ignores `missingSet`. Under a restricted
+account, a denied `snapshot` read and a VM with no snapshots can both surface
+as an absent key, so the checked-zero reading above is an explicit assumption
+in that case. Its behaviour under a restricted account has not been verified
+on real hardware.
+
 ## Blockers
 
 | Kind | Trigger |
@@ -150,4 +157,6 @@ the tool writes nothing.
 - No target-platform profile, no guest-OS support matrix, no Aria rightsizing.
 - No tag scope, no migration execution, no scheduled waves.
 - Not exercised against real vCenter/ESXi hardware in this change; all tests
-  use synthetic pyVmomi properties.
+  use synthetic pyVmomi properties. In particular, whether a restricted
+  account's denied optional-property read is distinguishable from an absent
+  key is unverified because `missingSet` is ignored.
