@@ -23,6 +23,7 @@ Synthetic-data GIF; video includes redacted historical screenshots. [Download th
 - Summarize cluster and cross-vCenter priorities.
 - Correlate VM, host, datastore and event observations.
 - Keep unreadable objects and missing evidence visible.
+- Assess pre-migration readiness, declarative dependencies and advisory waves without executing a migration.
 
 <a id="readme-quick-start"></a>
 

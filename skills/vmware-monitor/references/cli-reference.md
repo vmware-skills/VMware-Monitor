@@ -150,6 +150,21 @@ vmware-monitor deployment-size [--target <name>]
 
 > These four commands resolve config **without opening a SOAP session** and only ever GET, so they still degrade gracefully when vCenter is mid-patch (answering 503). The three REST commands' endpoints are spec-verified, but their JSON field names are read defensively pending a live 9.1 vCenter replay — each result carries a `note` that self-labels the parse as best-effort.
 
+## Migration Assessment (read-only)
+
+```bash
+vmware-monitor migration assess [--scope all|cluster|folder|vapp] [--scope-value <v>] \
+  [--details] [--limit <n>] [--wave-limit <n>] [--max-vms-per-wave <n>] \
+  [--destination <dir>] [--target <name>]
+vmware-monitor migration candidates [--scope ...] [--scope-value <v>] \
+  [--name <substr>] [--readiness blocked|unmeasured|ready] [--limit <n>] [--target <name>]
+```
+
+- `migration assess`: Summary of per-VM readiness (blocked / unmeasured / ready), blocker and attention counts, advisory waves, coverage gaps and method notes. `--details` adds per-VM rows and paginated dependency findings. It never executes a migration.
+- `migration candidates`: Paginated VM rows ordered blocked → unmeasured → ready. `ready` means every required field was read and no blocker was found; it is not a target-platform compatibility guarantee.
+- `--destination <dir>` writes a self-contained HTML report plus CSV files (VM, blocker, dependency, wave, coverage-gap) to that host directory. Over a network MCP transport the path must be inside `VMWARE_MCP_FILE_ROOT`; configuration directories are refused. No file is written by default.
+- An unknown cluster/folder/vApp value is a teaching error, never an empty result. Tag-based scope is not implemented in this version. Full semantics: [`migration-assessment.md`](migration-assessment.md).
+
 ## Scanning & Daemon
 
 ```bash
