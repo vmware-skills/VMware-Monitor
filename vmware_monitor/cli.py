@@ -684,5 +684,12 @@ def mcp_cmd(
     )
 
 
+# Read-only HyperArmor summary command. Imported last so the command is
+# registered after the rest of the CLI tree is fully defined.
+from vmware_monitor.cli_hyperarmor import register as _register_hyperarmor  # noqa: E402
+
+_register_hyperarmor(app)
+
+
 if __name__ == "__main__":
     app()

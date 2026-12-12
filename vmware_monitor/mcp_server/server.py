@@ -552,6 +552,11 @@ def _environment_for(target: Optional[str]) -> str:
     server. The config is cached via :func:`vmware_policy.mtime_cached_loader`,
     so repeated tool calls pay one ``os.stat`` instead of a full YAML parse.
     """
+    from vmware_monitor.ops.hyperarmor import bound_console
+
+    bound = bound_console()
+    if bound is not None and target == bound["target"]:
+        return bound["environment"]
     try:
         return _cached_config().environment_for(target)
     except Exception:  # noqa: BLE001 — an unreadable config means "undeclared"
@@ -668,6 +673,10 @@ from vmware_monitor.mcp_server import tools_vsphere91  # noqa: E402,F401
 # Read-only migration assessment (vSphere-native evidence only) is also isolated:
 # it composes its own ops modules and imports no other skill (HLD review H4).
 from vmware_monitor.mcp_server import tools_migration  # noqa: E402,F401
+
+# Read-only HyperArmor deployment summary: a fixed console route, not a vSphere
+# target. Isolated so its one transport dependency does not touch this file.
+from vmware_monitor.mcp_server import tools_hyperarmor  # noqa: E402,F401
 
 # The docstrings above are the schema. `describe_tool_parameters` copies each
 # `Args:` entry into the JSON schema an agent actually reads, and closes the

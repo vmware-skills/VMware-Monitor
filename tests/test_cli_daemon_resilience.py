@@ -199,6 +199,9 @@ def test_scheduler_removes_pid_file_when_first_scan_crashes(monkeypatch, tmp_pat
     pid_file = tmp_path / "daemon.pid"
     monkeypatch.setattr(sched, "PID_FILE", pid_file)
     monkeypatch.setattr(sched, "load_config", lambda p=None: _fake_app_config())
+    # The fake config's resolver would otherwise replace the process-wide
+    # "monitor" registration and leak an all-empty lookup into later tests.
+    monkeypatch.setattr(sched, "set_environment_resolver", lambda *a, **k: None)
     monkeypatch.setattr(
         sched, "ConnectionManager", lambda cfg: SimpleNamespace(
             list_targets=lambda: [], disconnect_all=lambda: None

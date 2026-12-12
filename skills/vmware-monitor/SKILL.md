@@ -24,7 +24,7 @@ compatibility: >
 
 > **Disclaimer**: This is a community-maintained open-source project and is **not affiliated with, endorsed by, or sponsored by VMware, Inc. or Broadcom Inc.** "VMware" and "vSphere" are trademarks of Broadcom. Source code is publicly auditable at [github.com/vmware-skills/VMware-Monitor](https://github.com/vmware-skills/VMware-Monitor) under the MIT license.
 
-Read-only VMware vCenter/ESXi monitoring — 35 MCP tools, zero destructive code.
+Read-only VMware vCenter/ESXi monitoring — 36 MCP tools, zero destructive code.
 
 > **Read-only toward vSphere**: no code path changes vCenter/ESXi state — no power, create, delete, snapshot, or reconfigure call exists. On vCenter it opens only its login session and short-lived query handles it releases. Gate: [`tests/eval/regression/test_read_only_enforcement.py`](https://github.com/vmware-skills/VMware-Monitor/blob/main/tests/eval/regression/test_read_only_enforcement.py) (source repo, not this bundle) requires every vSphere method called to be on a reviewed allowlist, checked against pyVmomi's type metadata. It checks source, not runtime, and no CI runs it. Independent of this code: use a dedicated account with vCenter's Read-Only role.
 > **Local writes** (this machine only): `init` writes `~/.vmware-monitor/config.yaml` and `.env` (0600; plaintext passwords are rewritten as `b64:` on load); audit logs `~/.vmware/audit.db` (MCP and CLI) and `~/.vmware-monitor/audit.log` (CLI); `--html` snapshots in `~/vmware-health/`; after `daemon start` only, `scan.log`, `daemon.pid` and opt-in webhook posts.
@@ -48,6 +48,7 @@ Read-only VMware vCenter/ESXi monitoring — 35 MCP tools, zero destructive code
 | **Scanning** | Scheduled alarm/log scanning with Slack/Discord webhooks |
 | **vSphere 9.1** | Host memory tiering (DRAM/NVMe uplift), vLCM cluster patch compliance & last-apply result, vCenter deployment size |
 | **Migration Assessment** | Read-only pre-migration triage: per-VM blockers and tri-state readiness, L1 declarative dependencies, advisory waves; HTML/CSV report |
+| **HyperArmor Summary** | Optional stored deployment-summary read from one configured HyperArmor Console. Fixed route only; no vCenter/ESXi call. Not validated against a real Console in this repository |
 
 ## Quick Install
 
@@ -161,7 +162,7 @@ companion-skill calls an agent can follow. Examples: `references/capabilities.md
 | Cloud models (Claude, GPT-4o) | Either | MCP gives structured JSON I/O |
 | Automated pipelines | **MCP** | Type-safe parameters, structured output |
 
-## MCP Tools (35 — all read-only)
+## MCP Tools (36 — all read-only)
 
 | Tool | Description |
 |------|------------|
@@ -200,6 +201,7 @@ companion-skill calls an agent can follow. Examples: `references/capabilities.md
 | `get_vcenter_deployment_size` | **vSphere 9.1** — vCenter appliance deployment size class (REST, NEW in 9.1). `available:false` on 503 |
 | `get_migration_assessment` | Read-only pre-migration summary: tri-state readiness, blocker counts, L1 dependency waves, coverage gaps, method notes. Details/files only on request; never migrates |
 | `list_migration_candidates` | Paginated per-VM readiness rows (blocked → unmeasured → ready) with name/readiness filters |
+| `get_hyperarmor_deployment_summary` | Optional read of a stored HyperArmor deployment summary from an explicitly configured Console alias. One fixed route (`/api/v1/deployment/summary`), bearer token from the alias's `token_env`, CA file required. Counts only; per-row names are never returned. Not validated against a real Console |
 
 > **vSphere 9.1 honesty**: the three REST endpoints are spec-verified; their JSON fields are read defensively and each result self-labels pending live 9.1 replay. `get_host_memory_tiering` needs 8.0U3+; older targets get a teaching error. See `references/capabilities.md`.
 
@@ -219,7 +221,7 @@ purpose-built objects — see `references/capabilities.md`.
 
 ## Read-Only by Design
 
-All 35 tools are vSphere reads (local writes: see top). Running
+All 36 tools are read-only: 35 are vSphere reads and one is a fixed HTTPS read of a HyperArmor deployment summary (local writes: see top). Running
 with local or small models? See
 [`references/agent-guardrails.md`](references/agent-guardrails.md).
 
@@ -239,6 +241,7 @@ vmware-monitor patch compliance|last-apply <cluster-moid> [--target <t>]   # vSp
 vmware-monitor deployment-size [--target <t>]                      # vSphere 9.1
 vmware-monitor migration assess [--scope cluster|folder|vapp --scope-value <v>] [--details] [--destination <dir>]
 vmware-monitor migration candidates [--readiness blocked|unmeasured|ready] [--name <substr>] [--limit 50]
+vmware-monitor hyperarmor-summary --target <console-alias> [--config <file>]   # optional Console
 vmware-monitor scan now | scan logs [--host <name>] | daemon start|stop|status | doctor [--skip-auth]
 ```
 

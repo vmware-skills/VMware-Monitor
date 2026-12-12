@@ -242,6 +242,11 @@ class AppConfig:
         policy and connection never disagree about which host is in play.
         Returns "" when the target is unknown or declares nothing.
         """
+        from vmware_monitor.ops.hyperarmor import bound_console
+
+        bound = bound_console()
+        if bound is not None and name == bound["target"]:
+            return bound["environment"]
         try:
             target = self.get_target(name) if name else self.default_target
         except (KeyError, ValueError):

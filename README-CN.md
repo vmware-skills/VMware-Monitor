@@ -24,6 +24,7 @@ GIF 使用合成数据；视频包含脱敏的历史截图。[下载家族 AI �
 - 关联 VM、主机、数据存储和事件观测。
 - 明确展示不可读取对象与证据缺口。
 - 评估迁移前就绪度、声明式依赖与建议批次，不执行迁移。
+- 从一个已配置的 Console 读取存储的 HyperArmor 部署摘要（固定只读路由，不访问 vSphere；本仓库未在真实 Console 上验证）。
 
 <a id="readme-quick-start"></a>
 
@@ -52,7 +53,7 @@ Agent 宿主安装见本模块的[配置指南](https://github.com/vmware-skills
 
 ## 使用边界
 
-不提供修改 VMware 基础设施的工具。本地配置、审计与报告仍会写入文件；可选 daemon 和 webhook 行为另有说明。
+不提供修改 VMware 基础设施的工具。本地配置、审计与报告仍会写入文件；可选 daemon 和 webhook 行为另有说明。可选 HyperArmor Console 摘要只发起一次固定 HTTPS 请求，从不调用 vCenter/ESXi。
 
 <a id="readme-mcp-configuration"></a> <a id="readme-troubleshooting"></a> <a id="readme-reference"></a>
 
@@ -79,7 +80,7 @@ Agent 宿主安装见本模块的[配置指南](https://github.com/vmware-skills
 
 Harden additive `security_posture` 分开暴露、缓解、补丁、基线；`list_violations` summary/standard/full均保留状态、时间、源健康与缺口。CLI JSON/text/CSV带目录限制，不改旧历史证据。生产报告没有verified控制/进程证据输入，缓解/补丁保持unknown；仅明确核实的内部证据可判独立事实，任务成功/配置模式/build字符串/基线pass均不证明补丁正在运行。
 
-Monitor复用已有compliance/last-apply及有界nested base_image/components。新增patch_evidence为unknown，因契约不证明有效进程。无新endpoint/refresh/check/HyperArmor适配或写面。applied但旧进程仍在需准确应用及残留进程/重启证据才为pending，否则unknown。
+Monitor复用已有compliance/last-apply及有界nested base_image/components。新增patch_evidence为unknown，因契约不证明有效进程。无新vSphere endpoint/refresh/check或写面。独立的HyperArmor部署摘要适配（SP-4）已在本仓库构建中提供；它只访问一个固定Console路由，且未在真实Console上验证。applied但旧进程仍在需准确应用及残留进程/重启证据才为pending，否则unknown。
 
 坏富化cache或已记录失败更新保旧目录/cache并暴露失败健康。更新失败只记录本地非秘密状态，不覆盖旧cache或多发请求。不提供自动VMSA发布流程。真实host/权限/数据流/LivePatch仍NOT_TESTED，离线测试分列。本候选不授权安装、凭据、后端/模型、patch/reboot、push或发布。
 
