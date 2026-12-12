@@ -72,4 +72,14 @@ Part of [VMware Skills](https://github.com/vmware-skills/marketplace): 15 skills
 
 [Share setup progress or a first result](https://github.com/vmware-skills/marketplace/issues/new?template=setup-feedback.yml) · [Using it at your organization?](https://github.com/orgs/vmware-skills/discussions/71) · [Report a bug](https://github.com/vmware-skills/VMware-Monitor/issues) · [MIT](https://github.com/vmware-skills/VMware-Monitor/blob/main/LICENSE)
 
+## Local security-posture candidate (SP-1/2/3)
+
+Unreleased local candidate, not a runtime or complete vulnerability-coverage result. The shipped VMSA catalog remains checked as of 2026-10-19; no new official response matrices were verified and no fixes were invented. KEV/CVSS enrichment never advances that date. Reports keep historical matcher evidence and separately mark current exposure unknown across an unverified interval or failed source. Coverage lists describe catalog entries/branches, not all advisories or estate coverage; unknown denominators are null.
+
+Harden's additive `security_posture` separates exposure, mitigation, patch and baseline. `list_violations` accepts summary/standard/full depth; every projection retains states, dates, source health and gaps. CLI JSON/text/CSV carry catalog limitations; existing historical evidence is preserved. Production report readers do not supply verified control/process evidence, so mitigation/patch remain unknown. Only explicitly verified internal evidence may classify an independent fact; task success, configured mode, a build string or baseline pass never establishes a running fix.
+
+Monitor reuses existing compliance/last-apply reads and bounded nested base_image/components. Its additive patch_evidence is unknown because these contracts do not prove active-process completion. No new endpoint, refresh/check, HyperArmor adapter or write path is enabled. An applied-but-old-process condition is pending only with explicit applied and residual-process/restart evidence; otherwise unknown.
+
+Unreadable enrichment cache or a recorded failed enrichment update keeps prior catalog/cache data and exposes failure health. A failed update records only local non-secret status; it does not replace the old cache or perform another request. No automatic VMSA publishing pipeline is provided. Real host/permissions/data flow/LivePatch validation remains NOT_TESTED; offline tests are separate evidence. No installation, credentials, backend/model call, patch/reboot, push or release is authorized by this candidate.
+
 Events now show the affected object. Successful DRS migrations are informational. Provisioned overcommit remains capacity context; only actual datastore usage >=90% triggers the local capacity heuristic (not a vCenter alarm). Growth rates require historical evidence and are not inferred from a snapshot.
