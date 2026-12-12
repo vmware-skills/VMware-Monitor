@@ -255,8 +255,10 @@ _TARGET_RULE = (
     "tasks; use the host's own esxi target only when the user asks about the host "
     "directly or no vCenter manages it. If the request does not say which, and "
     "targets of different types could answer differently, ask the user which one "
-    "before querying. Every result names the `target` that answered; say it in "
-    "the answer."
+    "before querying. `get_hyperarmor_deployment_summary` is different: its `target` "
+    "is an explicit `hyperarmor_consoles` alias, never a vCenter/ESXi target; use "
+    "only an alias the user names. Every result names the `target` that answered; "
+    "say it in the answer."
 )
 
 

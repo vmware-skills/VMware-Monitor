@@ -12,10 +12,10 @@ installer:
   package: vmware-monitor
 allowed-tools:
   - Bash
-metadata: {"openclaw":{"requires":{"anyBins":["vmware-monitor","uvx"]},"optional":{"env":["VMWARE_MONITOR_CONFIG","VMWARE_TARGET_PASSWORD","VMWARE_<TARGET>_USERNAME","SLACK_WEBHOOK_URL","DISCORD_WEBHOOK_URL","VMWARE_AUDIT_APPROVED_BY"],"bins":["vmware-policy"]},"homepage":"https://github.com/vmware-skills/VMware-Monitor","emoji":"📊","os":["macos","linux"]}}
+metadata: {"openclaw":{"requires":{"anyBins":["vmware-monitor","uvx"]},"optional":{"env":["VMWARE_MONITOR_CONFIG","VMWARE_TARGET_PASSWORD","VMWARE_<TARGET>_USERNAME","VMWARE_<CONSOLE_ALIAS>_TOKEN","SLACK_WEBHOOK_URL","DISCORD_WEBHOOK_URL","VMWARE_AUDIT_APPROVED_BY"],"bins":["vmware-policy"]},"homepage":"https://github.com/vmware-skills/VMware-Monitor","emoji":"📊","os":["macos","linux"]}}
 compatibility: >
   vmware-policy auto-installed as Python dependency (provides @vmware_tool decorator and audit logging). MCP tool calls and remote CLI commands audited to ~/.vmware/audit.db; CLI queries also to ~/.vmware-monitor/audit.log.
-  Credentials: Each vCenter/ESXi target requires a per-target password env var in ~/.vmware-monitor/.env following the pattern VMWARE_<TARGET_NAME_UPPER>_PASSWORD (e.g., target "vcenter-prod" → VMWARE_VCENTER_PROD_PASSWORD). SLACK_WEBHOOK_URL and DISCORD_WEBHOOK_URL are optional — disabled by default, user-configured only, used solely by the opt-in daemon scanner. Daemon: the background scanner (vmware-monitor daemon start) is user-initiated only, never auto-started. Webhook payloads carry issue counts plus every critical issue and every alarm/event warning (host-log warnings and info rows are not sent): entity name and the sanitized, truncated alarm, vCenter event, or ESXi log text, or a connection error — which can include host names, IPs, and user names. No credentials from the skill's config are sent.
+  Credentials: Each vCenter/ESXi target requires a per-target password env var in ~/.vmware-monitor/.env following the pattern VMWARE_<TARGET_NAME_UPPER>_PASSWORD (e.g., target "vcenter-prod" → VMWARE_VCENTER_PROD_PASSWORD). SLACK_WEBHOOK_URL and DISCORD_WEBHOOK_URL are optional — disabled by default, user-configured only, used solely by the opt-in daemon scanner. Daemon: the background scanner (vmware-monitor daemon start) is user-initiated only, never auto-started. Webhook payloads carry issue counts plus every critical issue and every alarm/event warning (host-log warnings and info rows are not sent): entity name and the sanitized, truncated alarm, vCenter event, or ESXi log text, or a connection error — which can include host names, IPs, and user names. No credentials from the skill's config are sent. HyperArmor is opt-in: outbound HTTPS occurs only when the user explicitly configures a `hyperarmor_consoles` alias and calls the summary tool or CLI with that alias; no Console traffic occurs otherwise.
 ---
 
 # VMware Monitor (Read-Only)
@@ -48,7 +48,6 @@ Read-only VMware vCenter/ESXi monitoring — 36 MCP tools, zero destructive code
 | **Scanning** | Scheduled alarm/log scanning with Slack/Discord webhooks |
 | **vSphere 9.1** | Host memory tiering (DRAM/NVMe uplift), vLCM cluster patch compliance & last-apply result, vCenter deployment size |
 | **Migration Assessment** | Read-only pre-migration triage: per-VM blockers and tri-state readiness, L1 declarative dependencies, advisory waves; HTML/CSV report |
-| **HyperArmor Summary** | Optional stored deployment-summary read from one configured HyperArmor Console. Fixed route only; no vCenter/ESXi call. Not validated against a real Console in this repository |
 
 ## Quick Install
 
@@ -201,7 +200,6 @@ companion-skill calls an agent can follow. Examples: `references/capabilities.md
 | `get_vcenter_deployment_size` | **vSphere 9.1** — vCenter appliance deployment size class (REST, NEW in 9.1). `available:false` on 503 |
 | `get_migration_assessment` | Read-only pre-migration summary: tri-state readiness, blocker counts, L1 dependency waves, coverage gaps, method notes. Details/files only on request; never migrates |
 | `list_migration_candidates` | Paginated per-VM readiness rows (blocked → unmeasured → ready) with name/readiness filters |
-| `get_hyperarmor_deployment_summary` | Optional read of a stored HyperArmor deployment summary from an explicitly configured Console alias. One fixed route (`/api/v1/deployment/summary`), bearer token from the alias's `token_env`, CA file required. Counts only; per-row names are never returned. Not validated against a real Console |
 
 > **vSphere 9.1 honesty**: the three REST endpoints are spec-verified; their JSON fields are read defensively and each result self-labels pending live 9.1 replay. `get_host_memory_tiering` needs 8.0U3+; older targets get a teaching error. See `references/capabilities.md`.
 
@@ -221,8 +219,7 @@ purpose-built objects — see `references/capabilities.md`.
 
 ## Read-Only by Design
 
-All 36 tools are read-only: 35 are vSphere reads and one is a fixed HTTPS read of a HyperArmor deployment summary (local writes: see top). Running
-with local or small models? See
+All 36 tools are read-only. Running with local or small models? See
 [`references/agent-guardrails.md`](references/agent-guardrails.md).
 
 ## CLI Quick Reference
@@ -241,7 +238,6 @@ vmware-monitor patch compliance|last-apply <cluster-moid> [--target <t>]   # vSp
 vmware-monitor deployment-size [--target <t>]                      # vSphere 9.1
 vmware-monitor migration assess [--scope cluster|folder|vapp --scope-value <v>] [--details] [--destination <dir>]
 vmware-monitor migration candidates [--readiness blocked|unmeasured|ready] [--name <substr>] [--limit 50]
-vmware-monitor hyperarmor-summary --target <console-alias> [--config <file>]   # optional Console
 vmware-monitor scan now | scan logs [--host <name>] | daemon start|stop|status | doctor [--skip-auth]
 ```
 

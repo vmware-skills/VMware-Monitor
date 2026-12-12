@@ -148,6 +148,16 @@ def test_malformed_config_fails_closed_without_http(tmp_path, monkeypatch):
 
 
 @pytest.mark.unit
+def test_mcp_bind_failure_returns_fixed_configuration_code(tmp_path, monkeypatch):
+    from vmware_monitor.mcp_server import tools_hyperarmor
+
+    p = _config(tmp_path)
+    monkeypatch.setenv("VMWARE_MONITOR_CONFIG", str(p))
+    result = tools_hyperarmor.get_hyperarmor_deployment_summary("missing")
+    assert result == {"error": "INVALID_CONFIGURATION"}
+
+
+@pytest.mark.unit
 def test_missing_token_fails_closed(tmp_path, monkeypatch):
     p = _config(tmp_path)
     monkeypatch.delenv("SYNTHETIC_TOKEN", raising=False)

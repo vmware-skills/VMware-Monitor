@@ -130,9 +130,12 @@ def bind_console(func):
     @functools.wraps(func)
     def wrapper(*args, **kwargs):
         values = signature.bind(*args, **kwargs).arguments
-        snapshot = resolve_console(values.get("target"), values.get("config"))
+        try:
+            snapshot = resolve_console(values.get("target"), values.get("config"))
+        except ValueError:
+            raise SummaryError("INVALID_CONFIGURATION") from None
         if not snapshot["environment"]:
-            raise ValueError("Invalid HyperArmor console configuration")
+            raise SummaryError("INVALID_CONFIGURATION")
         mark = _BOUND.set(snapshot)
         try:
             return func(*args, **kwargs)

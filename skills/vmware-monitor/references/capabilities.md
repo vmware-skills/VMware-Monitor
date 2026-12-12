@@ -300,7 +300,7 @@ Dependencies are `L1_declarative` only (vApp, enabled DRS VM-VM affinity). Anti-
 
 ## 2c. HyperArmor deployment summary (optional)
 
-`get_hyperarmor_deployment_summary` (CLI `hyperarmor-summary --target <alias>`) reads a stored deployment summary from one configured HyperArmor Console. It does not contact vCenter or ESXi.
+`get_hyperarmor_deployment_summary` (CLI `hyperarmor-summary --target <alias>`) reads a stored deployment summary from one configured HyperArmor Console. It does not contact vCenter or ESXi. Configuration and failure semantics: [`hyperarmor.md`](hyperarmor.md).
 
 | Aspect | Detail |
 |--------|--------|
