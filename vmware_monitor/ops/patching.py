@@ -21,7 +21,9 @@ Response-shape honesty: the exact JSON field names below were taken from the 9.1
 OpenAPI but have NOT been replayed against a live 9.1 vCenter from this skill, so
 every field is read defensively (``.get`` / ``getattr``, absent → omitted, never a
 crash — 踩坑 形态 #1). The verified thing is the *endpoint*; the parse is
-best-effort and self-labels as such via the ``note`` field.
+best-effort. A result may carry a ``note`` describing that, but ``note`` is
+optional: ``get_patch_compliance`` deliberately has none, so consumers (the CLI
+included) must not require it.
 """
 
 from __future__ import annotations
@@ -59,6 +61,11 @@ _LAST_APPLY_TMPL = "/api/esx/settings/clusters/{cluster}/software/reports/last-a
 #: replaces said "pending live 9.1 vCenter" -- leaving that in after the replay
 #: would tell the next reader to go and verify what has been verified.
 _VERIFIED = "endpoint and field parse verified against a live VCF 9.1 vCenter (2026-08-31)"
+
+#: Why a zero-host cluster is not compliant. vCenter can report COMPLIANT for a
+#: cluster it never scanned; this sentence keeps "nothing evaluated" from
+#: reading as "all clear" (found on a live 8.0.3, 2026-12-12).
+_NO_HOSTS_REASON = "cluster has no hosts — nothing evaluated, not compliant"
 
 
 def _not_ready(exc: RestNotReadyError, resource: str) -> dict:
@@ -267,8 +274,17 @@ def get_patch_compliance(target: TargetConfig, cluster: str) -> dict:
 
     ``cluster`` is the vCenter cluster MoID (e.g. ``domain-c123``), as the REST API
     requires; get it from 'vmware-monitor inventory clusters'. Returns
-    ``{available, cluster, status, hosts_total, non_compliant_hosts, note, fields}``
-    with every field read defensively; ``available: False`` on a tolerated 503.
+    ``{available, cluster, status, hosts_total, compliant_hosts,
+    non_compliant_hosts, unavailable_hosts, incompatible_hosts,
+    unknown_status_hosts, scan_time, fields}`` with every field read defensively;
+    ``available: False`` on a tolerated 503. There is deliberately **no** ``note``
+    field — consumers must not require one (its removal in v1.10.0 left the CLI
+    reading a key that was no longer returned, 2026-12-12).
+
+    ``hosts_total == 0`` means nothing was evaluated: ``status`` is reported as
+    ``unknown`` and ``reason`` says why. vCenter itself may answer ``COMPLIANT``
+    for an empty cluster; passing that through would read "no hosts to assess"
+    as "all clear" (空结果读作通过).
     """
     rest = VsphereRest(target)
     path = _COMPLIANCE_TMPL.format(cluster=cluster)
@@ -282,10 +298,18 @@ def get_patch_compliance(target: TargetConfig, cluster: str) -> dict:
     hosts = data.get("hosts")
     hosts_total = len(hosts) if isinstance(hosts, (dict, list)) else None
     buckets = _host_buckets(data)
-    return {
+    status = sanitize(str(data.get("status", "unknown")))
+    reason = None
+    if hosts_total == 0:
+        # vCenter can answer COMPLIANT for a cluster that has no hosts at all:
+        # nothing was scanned, so there is nothing to be compliant about. Never
+        # pass that through — an empty cluster is "unknown", not "all clear".
+        status = "unknown"
+        reason = _NO_HOSTS_REASON
+    out = {
         "available": True,
         "cluster": sanitize(cluster),
-        "status": sanitize(str(data.get("status", "unknown"))),
+        "status": status,
         "hosts_total": hosts_total,
         # vCenter's own count, not a derived one. None means this payload did not
         # report the bucket -- which is "unknown", never "zero".
@@ -302,6 +326,9 @@ def get_patch_compliance(target: TargetConfig, cluster: str) -> dict:
         "fields": _software_fields(data),
         "patch_evidence": patch_evidence(data),
     }
+    if reason:
+        out["reason"] = reason
+    return out
 
 
 def get_last_apply_result(target: TargetConfig, cluster: str) -> dict:

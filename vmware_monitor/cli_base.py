@@ -42,6 +42,7 @@ def cli_errors(fn: Callable[..., Any]) -> Callable[..., Any]:
     def wrapper(*args: Any, **kwargs: Any) -> Any:
         from pyVmomi import vim, vmodl
 
+        from vmware_monitor.config import UnknownTargetError
         from vmware_monitor.connection import NOT_AUTHENTICATED_HINT, NoVSphereRoleError
         from vmware_monitor.ops.memory_tiering import MemoryTieringUnsupportedError
         from vmware_monitor.ops.vm_info import VMNotFoundError
@@ -66,10 +67,22 @@ def cli_errors(fn: Callable[..., Any]) -> Callable[..., Any]:
                 "(or: mkdir -p ~/.vmware-monitor && cp config.example.yaml "
                 "~/.vmware-monitor/config.yaml)"
             )
+        except UnknownTargetError as e:
+            # An unknown --target is a bad config *value*, not a missing key;
+            # the authored sentence already names the fix.
+            fail(str(e))
         except KeyError as e:
+            # Until 2026-12-12 every KeyError was printed as "Missing config key
+            # or password env var". A command reading a key its own result no
+            # longer carried (`patch compliance` -> `note`) was then reported as
+            # a configuration problem, sending users to a file that was already
+            # correct. Config's missing password raises ConfigError, and its
+            # unknown target raises UnknownTargetError (handled above), so a
+            # bare KeyError is an unexpected shape: say that, not "config".
             fail(
-                f"Missing config key or password env var: {e}. "
-                "Check ~/.vmware-monitor/config.yaml and ~/.vmware-monitor/.env."
+                f"Unexpected missing key: {e}. The command received data without "
+                "a key it expected — this is not a configuration-file or "
+                "password problem. Report the command and target if it persists."
             )
         except vmodl.fault.NotImplemented as e:
             # A bare ESXi answers this to anything that is really a vCenter
