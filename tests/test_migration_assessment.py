@@ -192,7 +192,8 @@ def _usb() -> vim.vm.device.VirtualUSB:
 def _affinity(name: str, vms, *, enabled=True, mandatory=True) -> vim.cluster.AffinityRuleSpec:
     rule = vim.cluster.AffinityRuleSpec()
     rule.name = name
-    rule.enabled = enabled
+    if enabled is not None:
+        rule.enabled = enabled
     rule.mandatory = mandatory
     rule.vm = list(vms)
     return rule
@@ -658,6 +659,21 @@ def _assessment_fakes(monkeypatch, inventory, dependencies=None):
             or migration_dependencies.DependencyResult(groups=(), gaps=(), unmeasured_vms=())
         ),
     )
+
+
+@pytest.mark.parametrize("enabled, readiness", [(None, "unmeasured"), (False, "ready")])
+def test_affinity_unknown_state_cannot_produce_ready_waves(monkeypatch, enabled, readiness):
+    vms = (_facts("a", moid="vm-1"), _facts("b", moid="vm-2"))
+    rule = _affinity("together", [_vm("vm-1"), _vm("vm-2")], enabled=enabled)
+    monkeypatch.setattr(migration_assessment, "collect_vm_facts", lambda *a, **k: _inventory(*vms))
+    monkeypatch.setattr(migration_dependencies, "_collect", lambda *a: [
+        (object(), {"name": "cluster-a", "configurationEx.rule": [rule]})
+    ])
+    assessment = migration_assessment.get_migration_assessment(object(), "vc", include_details=True)
+    candidates = migration_assessment.list_migration_candidates(object(), "vc")
+    assert assessment["summary"][readiness] == 2
+    assert {row["readiness"] for row in candidates["items"]} == {readiness}
+    assert sum(wave[readiness] for wave in assessment["waves"]["items"]) == 2
 
 
 @pytest.mark.unit

@@ -12,6 +12,7 @@ from __future__ import annotations
 from typing import Annotated
 
 import typer
+from rich.markup import escape
 from rich.table import Table
 from vmware_policy import audited
 
@@ -38,7 +39,7 @@ ScopeValueOption = Annotated[
 
 def _print_summary(result: dict) -> None:
     summary = result.get("summary") or {}
-    table = Table(title=f"Migration assessment — {result.get('target')}")
+    table = Table(title=f"Migration assessment — {escape(str(result.get('target')))}")
     table.add_column("Measure", style="cyan")
     table.add_column("Value", justify="right")
     for key, label in (
@@ -71,12 +72,12 @@ def _print_waves(result: dict) -> None:
     for wave in waves:
         table.add_row(
             str(wave["wave"]),
-            ", ".join(wave["members"]),
+            escape(", ".join(wave["members"])),
             str(wave["ready"]),
             str(wave["unmeasured"]),
             str(wave["blocked"]),
             "yes" if wave["oversized"] else "no",
-            wave["rationale"],
+            escape(wave["rationale"]),
         )
     console.print(table)
 
@@ -89,13 +90,13 @@ def _print_gaps(result: dict) -> None:
     table.add_column("Kind", style="yellow")
     table.add_column("Why it is unmeasured")
     for gap in gaps:
-        table.add_row(gap["kind"], gap["message"])
+        table.add_row(escape(gap["kind"]), escape(gap["message"]))
     console.print(table)
 
 
 def _print_notes(result: dict) -> None:
     for note in result.get("notes") or []:
-        console.print(f"[dim]- {note}[/]")
+        console.print(f"[dim]- {escape(note)}[/]")
 
 
 @migration_app.command("assess")
@@ -152,7 +153,7 @@ def assess_cmd(
     if result.get("report"):
         console.print("[green]Report written:[/]")
         for kind, path in result["report"]["files"].items():
-            console.print(f"  {kind}: {path}")
+            console.print(f"  {kind}: {path}", markup=False)
 
 
 def _print_vm_details(result: dict) -> None:
@@ -167,11 +168,11 @@ def _print_vm_details(result: dict) -> None:
     table.add_column("Unmeasured fields")
     for vm in vms:
         table.add_row(
-            vm["name"],
+            escape(vm["name"]),
             vm["readiness"],
-            vm.get("cluster") or "-",
-            ", ".join(vm.get("blocker_kinds") or []) or "-",
-            ", ".join(vm.get("unmeasured_fields") or []) or "-",
+            escape(vm.get("cluster") or "-"),
+            escape(", ".join(vm.get("blocker_kinds") or []) or "-"),
+            escape(", ".join(vm.get("unmeasured_fields") or []) or "-"),
         )
     console.print(table)
 
@@ -229,15 +230,16 @@ def candidates_cmd(
     table.add_column("Unmeasured fields")
     for row in result["items"]:
         table.add_row(
-            row["name"],
+            escape(row["name"]),
             row["readiness"],
-            row.get("cluster") or "-",
-            ", ".join(row.get("blocker_kinds") or []) or "-",
-            ", ".join(row.get("unmeasured_fields") or []) or "-",
+            escape(row.get("cluster") or "-"),
+            escape(", ".join(row.get("blocker_kinds") or []) or "-"),
+            escape(", ".join(row.get("unmeasured_fields") or []) or "-"),
         )
     console.print(table)
     if result.get("truncated"):
-        console.print(f"[dim]{result.get('hint') or 'More rows exist; raise --limit.'}[/]")
+        hint = result.get("hint") or "More rows exist; raise --limit."
+        console.print(f"[dim]{escape(hint)}[/]")
 
 
 def register(app: typer.Typer) -> None:

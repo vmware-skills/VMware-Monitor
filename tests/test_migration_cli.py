@@ -67,3 +67,23 @@ def test_assess_prints_summary_waves_and_gaps(monkeypatch):
     assert "Migration assessment — vc-1" in result.output
     assert "l2_network_traffic" in result.output
     assert "no migration is executed" in result.output
+
+
+@pytest.mark.parametrize("command", ["assess", "candidates"])
+def test_migration_cli_prints_external_names_literally(monkeypatch, command):
+    monkeypatch.setattr(cli_migration, "get_connection", lambda *a: (object(), None, "vc"))
+    name = "db[red][/]"
+    row = {"name": name, "readiness": "ready", "cluster": "cluster[blue]"}
+    monkeypatch.setattr(migration_assessment, "get_migration_assessment", lambda *a, **k: {
+        "target": "vc", "vms": {"items": [row]}, "notes": ["note[/bad]"],
+    })
+    monkeypatch.setattr(migration_assessment, "list_migration_candidates", lambda *a, **k: {
+        "total": 1, "items": [row],
+    })
+    args = ["migration", command] + (["--details"] if command == "assess" else [])
+    result = runner.invoke(app, args, env={"COLUMNS": "160"})
+    assert result.exit_code == 0, result.output
+    assert name in result.output
+    assert row["cluster"] in result.output
+    if command == "assess":
+        assert "note[/bad]" in result.output

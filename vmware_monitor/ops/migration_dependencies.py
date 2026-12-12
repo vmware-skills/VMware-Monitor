@@ -177,6 +177,12 @@ def build_rule_groups(vms: Iterable[VmFacts], rules: Iterable[dict]) -> RuleGrou
             note += " The rule is disabled, so it is not applied."
         elif applied is None:
             note += " Its enabled state could not be read, so it is not applied in the wave graph."
+            gaps.append(CoverageGap(
+                "drs_rule_state_unknown",
+                f"DRS rule {getattr(rule, 'name', '<unnamed>')!r} has an unknown enabled state.",
+                len(members_in),
+            ))
+            unmeasured.extend(members_in)
 
         if len(members_in) >= 2 or kind == "drs_vm_host":
             groups.append(
@@ -215,11 +221,21 @@ def collect_dependency_groups(si: ServiceInstance, vms: Iterable[VmFacts]) -> De
         unmeasured.extend(vm.moid for vm in facts)
         clusters = []
 
-    rules = [
-        {"cluster": props.get("name", ""), "rule": rule}
-        for _cluster, props in clusters
-        for rule in (props.get("configurationEx.rule") or [])
-    ]
+    rules = []
+    for _cluster, props in clusters:
+        cluster = props.get("name") or ""
+        rule_list = props.get("configurationEx.rule")
+        if rule_list is None:
+            affected = [vm.moid for vm in facts if not cluster or not vm.cluster or vm.cluster == cluster]
+            if affected:
+                gaps.append(CoverageGap(
+                    "drs_rules_unreadable",
+                    f"DRS rules for {cluster or 'an unnamed cluster'} were not returned.",
+                    len(affected),
+                ))
+                unmeasured.extend(affected)
+            continue
+        rules.extend({"cluster": cluster, "rule": rule} for rule in rule_list)
     rule_groups = build_rule_groups(facts, rules)
     groups.extend(rule_groups)
     gaps.extend(rule_groups.gaps)
