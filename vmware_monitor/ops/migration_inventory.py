@@ -2,10 +2,12 @@
 
 Only properties vSphere itself exposes are collected. A property that could
 not be read is recorded as an *incomplete field* on the VM: downstream code
-turns that into ``unmeasured``, never into "nothing wrong". The distinction
-between "the API said there are no snapshots" (``snapshot == None``) and "the
-snapshot property never came back" (key absent) is kept all the way to the
-report, because only the first one is a checked zero.
+turns that into ``unmeasured``, never into "nothing wrong".
+
+``vim.VirtualMachine.snapshot`` is optional: vCenter omits the key when the VM
+has no snapshots, so an absent key is a checked zero. A ``SnapshotInfo`` whose
+root list cannot be read stays ``unmeasured``. Required collections such as
+``config.hardware.device`` remain unmeasured when absent.
 """
 
 from __future__ import annotations
@@ -276,13 +278,12 @@ def build_vm_facts(obj, props: dict, context: InventoryContext) -> VmFacts:
     if has_config and encrypted is not None and "config.keyId" not in props:
         encrypted = False  # keyId is unset on an unencrypted VM
 
-    if "snapshot" not in props:
+    # ``snapshot`` is optional; vCenter omits it when the VM has no snapshots.
+    # ``_snapshot_stats(None)`` is therefore a checked zero. It returns
+    # ``(None, None, None)`` only when a SnapshotInfo's root list is unreadable.
+    snap_count, snap_depth, snap_age = _snapshot_stats(props.get("snapshot"))
+    if snap_count is None:
         incomplete.append("snapshots")
-        snap_count = snap_depth = snap_age = None
-    else:
-        snap_count, snap_depth, snap_age = _snapshot_stats(props.get("snapshot"))
-        if snap_count is None:
-            incomplete.append("snapshots")
 
     if "runtime.faultToleranceState" not in props:
         incomplete.append("ft_state")
