@@ -72,4 +72,14 @@ Agent 宿主安装见本模块的[配置指南](https://github.com/vmware-skills
 
 [分享接入进度或首次结果](https://github.com/vmware-skills/marketplace/issues/new?template=setup-feedback.yml) · [在团队中使用？](https://github.com/orgs/vmware-skills/discussions/71) · [报告问题](https://github.com/vmware-skills/VMware-Monitor/issues) · [MIT](https://github.com/vmware-skills/VMware-Monitor/blob/main/LICENSE)
 
+## 本地安全态势候选（SP-1/2/3）
+
+未发布本地候选，不是运行或完整漏洞覆盖结果。VMSA目录仍截至2026-10-19；未核得新官方响应矩阵，不编修复行，KEV/CVSS富化不推进该日期。保留matcher历史证据，另将未核时间区间/失败源的当前暴露标未知。覆盖列表仅目录条目/分支，不代表全公告或全资产，未知分母为null。
+
+Harden additive `security_posture` 分开暴露、缓解、补丁、基线；`list_violations` summary/standard/full均保留状态、时间、源健康与缺口。CLI JSON/text/CSV带目录限制，不改旧历史证据。生产报告没有verified控制/进程证据输入，缓解/补丁保持unknown；仅明确核实的内部证据可判独立事实，任务成功/配置模式/build字符串/基线pass均不证明补丁正在运行。
+
+Monitor复用已有compliance/last-apply及有界nested base_image/components。新增patch_evidence为unknown，因契约不证明有效进程。无新endpoint/refresh/check/HyperArmor适配或写面。applied但旧进程仍在需准确应用及残留进程/重启证据才为pending，否则unknown。
+
+坏富化cache或已记录失败更新保旧目录/cache并暴露失败健康。更新失败只记录本地非秘密状态，不覆盖旧cache或多发请求。不提供自动VMSA发布流程。真实host/权限/数据流/LivePatch仍NOT_TESTED，离线测试分列。本候选不授权安装、凭据、后端/模型、patch/reboot、push或发布。
+
 事件显示关联对象；DRS 成功迁移按信息事件处理。置备超配仅作容量参考，实际使用率 >=90% 才触发本工具容量提示（不是 vCenter 告警）。增长率需要历史数据，不从单次快照推断。

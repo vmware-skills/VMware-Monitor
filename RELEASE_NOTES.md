@@ -2365,5 +2365,11 @@ Extracted from [VMware-AIops](https://github.com/vmware-skills/VMware-AIops) as 
 
 Requires Python >= 3.10, pyVmomi >= 8.0.3.0.
 
+## Unreleased local SP-1/2/3 candidate — 2026-12-01
+
+Added conservative catalog/four-fact report metadata and existing nested vLCM read regression. No official VMSA matrix additions, runtime claim, new remote endpoint or release.
+
+本地未发布候选：目录/四事实限制与既有nested只读回归；不新增未核VMSA矩阵、运行承诺、远端接口或发版。
+
 Unreleased: event object column; successful DRS migrations informational; thin overcommit alone no longer raises attention. Actual datastore usage >=90% remains a local capacity heuristic.
 未发布：事件增加对象列；DRS 成功迁移归信息级；精简置备超配本身不触发 attention，实际使用率 >=90% 保留工具自身容量提示。
