@@ -64,4 +64,7 @@ REQUIREMENTS: dict[str, list[str] | None] = {
     # datastores, networks and folders through the same PropertyCollector view.
     "get_migration_assessment": _READ,
     "list_migration_candidates": _READ,
+    # HyperArmor's bearer token authorizes this call on the Console; no vSphere
+    # privilege decides it, and the tool never opens a vCenter/ESXi connection.
+    "get_hyperarmor_deployment_summary": None,
 }

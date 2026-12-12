@@ -165,6 +165,19 @@ vmware-monitor migration candidates [--scope ...] [--scope-value <v>] \
 - `--destination <dir>` writes a self-contained HTML report plus CSV files (VM, blocker, dependency, wave, coverage-gap) to that host directory. Over a network MCP transport the path must be inside `VMWARE_MCP_FILE_ROOT`; configuration directories are refused. No file is written by default.
 - An unknown cluster/folder/vApp value is a teaching error, never an empty result. Tag-based scope is not implemented in this version. Full semantics: [`migration-assessment.md`](migration-assessment.md).
 
+## HyperArmor Deployment Summary (read-only, optional)
+
+```bash
+vmware-monitor hyperarmor-summary --target <console-alias> [--config <file>]
+```
+
+- Reads one stored deployment summary from a configured HyperArmor Console. It does not contact vCenter or ESXi; the only request is the fixed `GET /api/v1/deployment/summary`.
+- The alias comes from `hyperarmor_consoles` in `config.yaml` (or the file passed with `--config`) and must not collide with a `targets:` name.
+- Requires `url` (https), an existing `ca_file` PEM, and a bearer token in the environment variable named by `token_env`. The token is read at call time and never printed.
+- Prints one JSON object with `source`, `observedAt`, `summaryAgeSeconds`, `summaryFreshness` (always `unknown`) and aggregate `summary` counts. Per-console `rows` are dropped.
+- Failures are fixed codes on stderr with exit 1: `AUTHORIZATION_DENIED`, `SERVICE_ERROR`, `INVALID_RESPONSE`, `RESPONSE_TOO_LARGE`, `TIMEOUT`, `INVALID_CONFIGURATION`. Upstream response text is never copied.
+- Not validated against a real HyperArmor Console. MCP tool: `get_hyperarmor_deployment_summary`.
+
 ## Scanning & Daemon
 
 ```bash

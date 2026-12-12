@@ -68,8 +68,9 @@ sometimes resolved that ambiguity as "no data was returned"
 count after `power_state` / `folder_filter` are applied and before `limit`.
 
 Tools with purpose-built return objects — `get_vm_info`, `find_aging_snapshots`,
-`get_cluster_health_summary`, `get_cross_vcenter_attention`, and the three
-`investigate_*` tools — are unaffected.
+`get_cluster_health_summary`, `get_cross_vcenter_attention`,
+`get_hyperarmor_deployment_summary`, and the three `investigate_*` tools — are
+unaffected.
 
 ## Automation Level Reference
 
@@ -296,6 +297,24 @@ Readiness is one of `blocked` / `unmeasured` / `ready`. `ready` means every requ
 Dependencies are `L1_declarative` only (vApp, enabled DRS VM-VM affinity). Anti-affinity, VM-host rules and disabled rules are reported but do not connect. An unreadable DRS rule set, an unclassified rule type or a rule crossing the scope lifts ready VMs to `unmeasured`. `l2_network_traffic` is always a gap. NSX/AVI/Aria/VKS, guest-OS support and target profiles are explicit gaps, never silent passes. Waves keep dependency components atomic and put blocked components last; a component over `max_vms_per_wave` stays whole and is flagged.
 
 `destination` writes self-contained HTML plus CSV files (VM, blocker, dependency, wave, coverage gaps). CSV keeps unmeasured rows and prefixes formula-leading cells. **Typical response tokens**: ~500 summary; details scale with VM count.
+
+## 2c. HyperArmor deployment summary (optional)
+
+`get_hyperarmor_deployment_summary` (CLI `hyperarmor-summary --target <alias>`) reads a stored deployment summary from one configured HyperArmor Console. It does not contact vCenter or ESXi. Configuration and failure semantics: [`hyperarmor.md`](hyperarmor.md).
+
+| Aspect | Detail |
+|--------|--------|
+| Route | One fixed `GET /api/v1/deployment/summary`; no user-supplied path, query or method |
+| Config | An explicit `hyperarmor_consoles` alias with `url` (https), `ca_file`, `token_env` and `environment`; the alias must not collide with a `targets:` name |
+| Credential | Bearer token read at call time from `token_env`; empty or CR/LF-containing values are rejected; the token is never echoed in a result or error |
+| TLS | Verification uses `ca_file`; `trust_env=False` (ambient proxy variables ignored); redirects refused |
+| Output | Counts only: totals for hypervisors, agent rollout, enrollment and inventory, plus `outOfScopeHypervisors`, `staleInventoryExcluded`, `asOf` and `inventoryFreshnessMinutes`. Per-console `rows` are dropped |
+| Freshness | `summaryFreshness` is always `unknown`; `summaryAgeSeconds` is derived from the local clock versus `asOf` and is `null` for a future timestamp, so inventory freshness is not asserted as a summary SLA |
+| Errors | Fixed codes: `AUTHORIZATION_DENIED`, `SERVICE_ERROR`, `INVALID_RESPONSE`, `RESPONSE_TOO_LARGE`, `TIMEOUT`; a bad alias/config is `INVALID_CONFIGURATION` |
+| Limits | 15 s timeout; 1 MiB response cap; one request, no retry, no redirect |
+| Verification | Not validated against a real HyperArmor Console; Linux, stdio, a real CA chain and real responses are unverified |
+
+**Typical response tokens**: ~200–400, independent of fleet size because only aggregate counts are returned.
 
 ## 3. VM Info & Snapshot List
 
