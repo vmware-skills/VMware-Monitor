@@ -2,9 +2,9 @@
   "manifest_version": "0.4",
   "name": "vmware-monitor",
   "display_name": "VMware Monitor",
-  "version": "2.6.5",
+  "version": "2.6.6",
   "description": "Read-only vSphere monitoring: find what needs attention across vCenter and ESXi, with evidence.",
-  "long_description": "Runs the published vmware-monitor 2.6.5 MCP server locally. It reads inventory, health, alarms, events and performance from your vCenter or ESXi targets; it does not change infrastructure. Run `vmware-monitor init` once to write the config file and local credentials, then point this extension at that config. Use an account with the vCenter Read-Only role.",
+  "long_description": "Runs the published vmware-monitor 2.6.6 MCP server locally. It reads inventory, health, alarms, events and performance from your vCenter or ESXi targets; it does not change infrastructure. Run `vmware-monitor init` once to write the config file and local credentials, then point this extension at that config. Use an account with the vCenter Read-Only role.",
   "author": {
     "name": "Wei Zhou",
     "url": "https://github.com/zw008"

@@ -55,7 +55,7 @@ Full agent instructions: [`skills/vmware-monitor/SKILL.md`](../../../skills/vmwa
 Requires Python `>=3.10` and `uv`.
 
 ```bash
-uv tool install vmware-monitor==2.6.5
+uv tool install vmware-monitor==2.6.6
 vmware-monitor --help
 ```
 
@@ -79,7 +79,7 @@ node --version
 #### Step 1: Clone & Install Python Backend
 
 ```bash
-git clone --branch v2.6.5 https://github.com/vmware-skills/VMware-Monitor.git
+git clone --branch v2.6.6 https://github.com/vmware-skills/VMware-Monitor.git
 cd VMware-Monitor
 python3 -m venv .venv
 source .venv/bin/activate
@@ -124,15 +124,15 @@ Choose one (or more) of the following:
 Either installer places the skill in Claude Code's skills directory for you:
 
 ```bash
-npx skills@1.7.6 add vmware-skills/VMware-Monitor#v2.6.5
+npx skills@1.7.6 add vmware-skills/VMware-Monitor#v2.6.6
 # or
-clawhub install @zw008/vmware-monitor --version 2.6.5
+clawhub install @zw008/vmware-monitor --version 2.6.6
 ```
 
 **Method 2: Manual skill install**
 
 ```bash
-git clone --branch v2.6.5 https://github.com/vmware-skills/VMware-Monitor.git
+git clone --branch v2.6.6 https://github.com/vmware-skills/VMware-Monitor.git
 cd VMware-Monitor
 
 # Copy the skill into Claude Code's personal skills directory
@@ -279,7 +279,7 @@ cp skills/vmware-monitor/SKILL.md ~/.kimi/skills/vmware-monitor/SKILL.md
 
 The MCP server exposes VMware read-only monitoring as tools via the [Model Context Protocol](https://modelcontextprotocol.io). Works with any MCP-compatible client (Claude Desktop, Cursor, etc.).
 
-**After `uv tool install vmware-monitor==2.6.5`, start the MCP server with one command** (v1.5.15+):
+**After `uv tool install vmware-monitor==2.6.6`, start the MCP server with one command** (v1.5.15+):
 
 ```bash
 # Recommended — single command, no network re-resolve
@@ -309,7 +309,7 @@ VMWARE_MONITOR_CONFIG=/path/to/config.yaml vmware-monitor mcp
 
 ```bash
 # Run without installing (requires PyPI access each launch)
-uvx --from vmware-monitor==2.6.5 vmware-monitor mcp
+uvx --from vmware-monitor==2.6.6 vmware-monitor mcp
 
 # Legacy entry point (still works, kept for backward compatibility)
 vmware-monitor-mcp
@@ -370,7 +370,7 @@ Copy this configuration into your MCP client's local stdio settings. The client 
   "mcpServers": {
     "vmware-monitor": {
       "command": "uvx",
-      "args": ["--from", "vmware-monitor==2.6.5", "vmware-monitor-mcp"],
+      "args": ["--from", "vmware-monitor==2.6.6", "vmware-monitor-mcp"],
       "env": {
         "VMWARE_MONITOR_CONFIG": "~/.vmware-monitor/config.yaml"
       }
@@ -429,23 +429,23 @@ Works with Claude Code, Cursor, Codex, Gemini CLI, Trae, and 30+ AI agents:
 
 ```bash
 # Via Skills.sh
-npx skills@1.7.6 add vmware-skills/VMware-Monitor#v2.6.5
+npx skills@1.7.6 add vmware-skills/VMware-Monitor#v2.6.6
 
 # Via ClawHub
-clawhub install @zw008/vmware-monitor --version 2.6.5
+clawhub install @zw008/vmware-monitor --version 2.6.6
 ```
 
 #### PyPI Install (No GitHub Access Required)
 
 ```bash
 # Install via uv (recommended)
-uv tool install vmware-monitor==2.6.5
+uv tool install vmware-monitor==2.6.6
 
 # Or via pip
-pip install vmware-monitor==2.6.5
+pip install vmware-monitor==2.6.6
 
 # China mainland mirror (faster)
-pip install vmware-monitor==2.6.5 -i https://pypi.tuna.tsinghua.edu.cn/simple
+pip install vmware-monitor==2.6.6 -i https://pypi.tuna.tsinghua.edu.cn/simple
 ```
 
 #### Offline / Air-Gapped Install (from source)
@@ -778,7 +778,7 @@ The VMware Skills family contains 14 MCP servers and the shared Policy library. 
 
 | Skill | Scope | Tools | Install |
 |-------|-------|:-----:|---------|
-| **[vmware-monitor](https://github.com/vmware-skills/VMware-Monitor)** | Read-only monitoring, alarms, events | 27 | `uv tool install vmware-monitor==2.6.5` |
+| **[vmware-monitor](https://github.com/vmware-skills/VMware-Monitor)** | Read-only monitoring, alarms, events | 27 | `uv tool install vmware-monitor==2.6.6` |
 | **[vmware-aiops](https://github.com/vmware-skills/VMware-AIops)** | VM lifecycle, deployment, guest ops, clusters | 49 | `uv tool install vmware-aiops` |
 | **[vmware-storage](https://github.com/vmware-skills/VMware-Storage)** | Datastores, iSCSI, vSAN | 11 | `uv tool install vmware-storage` |
 | **[vmware-vks](https://github.com/vmware-skills/VMware-VKS)** | Tanzu Namespaces, TKC cluster lifecycle | 20 | `uv tool install vmware-vks` |
@@ -862,10 +862,10 @@ Already installed? Re-run the install command for your channel to get the latest
 
 | Install Channel | Update Command |
 |----------------|----------------|
-| ClawHub | `clawhub install @zw008/vmware-monitor --version 2.6.5` |
-| Skills.sh | `npx skills@1.7.6 add vmware-skills/VMware-Monitor#v2.6.5` |
+| ClawHub | `clawhub install @zw008/vmware-monitor --version 2.6.6` |
+| Skills.sh | `npx skills@1.7.6 add vmware-skills/VMware-Monitor#v2.6.6` |
 | Git clone | `cd VMware-Monitor && git pull origin main && uv pip install -e .` |
-| uv | `uv tool install vmware-monitor==2.6.5 --force` |
+| uv | `uv tool install vmware-monitor==2.6.6 --force` |
 
 Check your current version: `vmware-monitor --version`
 

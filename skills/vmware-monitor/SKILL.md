@@ -52,7 +52,7 @@ Read-only VMware vCenter/ESXi monitoring — 35 MCP tools, zero destructive code
 ## Quick Install
 
 ```bash
-uv tool install vmware-monitor==2.6.5
+uv tool install vmware-monitor==2.6.6
 vmware-monitor doctor
 ```
 
@@ -274,7 +274,7 @@ block writes by other skills on the same vCenter. Example: `references/setup-gui
 ## Setup
 
 ```bash
-uv tool install vmware-monitor==2.6.5
+uv tool install vmware-monitor==2.6.6
 vmware-monitor init      # guided: prompts for host/user/password, writes config + .env (chmod 600), then verifies
 ```
 

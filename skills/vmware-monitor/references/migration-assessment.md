@@ -19,7 +19,7 @@ not import another skill, and does not judge target-platform compatibility.
 `scope` is `all`, `cluster`, `folder` or `vapp`.
 
 - `cluster`: the cluster name.
-- `folder`: a folder path such as `/Colocation`; `--folder` accepts a substring.
+- `folder`: an exact folder path such as `/Colocation`, supplied with `--scope folder --scope-value /Colocation`.
 - `vapp`: a vApp name or MoID.
 - Tag-based scope is **not implemented** in this version: it would need Tagging
   REST endpoints that this repository has not verified. An unknown scope value

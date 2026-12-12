@@ -1,3 +1,11 @@
+## v2.6.6 (2026-12-12) — Migration assessment and conservative patch evidence
+
+* Add read-only migration assessment and advisory waves using inventory and declarative VM dependencies. Missing evidence stays unmeasured; results do not authorize or execute migrations. HTML/CSV exports may contain full inventory and should be kept in a protected local directory.
+* vLCM compliance and apply reports expose active-process patch evidence as unknown when the documented payload cannot establish it. This does not establish mitigation, patch completion, or vulnerability status.
+* Local synthetic validation does not establish live vCenter migration readiness or platform compatibility.
+
+中文：新增只读迁移评估和建议波次；缺失证据保持未测，结果不授权也不执行迁移。HTML/CSV 可能包含完整资产信息，应保存在受保护的本地目录。vLCM 合规和应用报告无法证明活动进程补丁完成时明确返回未知，不据此推断缓解或漏洞状态。本地合成测试不代表真实 vCenter 迁移就绪或平台兼容。
+
 ## v2.6.5 — Event, VM investigation and capacity reporting corrections
 
 Show event objects with safe terminal formatting and fallback names; classify successful DRS migrations as informational. Report thin-provisioned capacity as context while flagging high actual utilization separately from vCenter alarms.
@@ -2364,12 +2372,6 @@ Extracted from [VMware-AIops](https://github.com/vmware-skills/VMware-AIops) as 
 | 6.5 | Compatible |
 
 Requires Python >= 3.10, pyVmomi >= 8.0.3.0.
-
-## Unreleased local SP-1/2/3 candidate — 2026-12-01
-
-Added conservative catalog/four-fact report metadata and existing nested vLCM read regression. No official VMSA matrix additions, runtime claim, new remote endpoint or release.
-
-本地未发布候选：目录/四事实限制与既有nested只读回归；不新增未核VMSA矩阵、运行承诺、远端接口或发版。
 
 Unreleased: event object column; successful DRS migrations informational; thin overcommit alone no longer raises attention. Actual datastore usage >=90% remains a local capacity heuristic.
 未发布：事件增加对象列；DRS 成功迁移归信息级；精简置备超配本身不触发 attention，实际使用率 >=90% 保留工具自身容量提示。
