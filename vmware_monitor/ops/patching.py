@@ -119,6 +119,18 @@ def _software_fields(data: dict) -> dict:
     return fields
 
 
+def patch_evidence(data: object) -> dict:
+    """Current documented payloads cannot prove active-process patch completion."""
+    return {
+        "status": "unknown",
+        "source": "vLCM stored report",
+        "source_health": "unknown",
+        "observed_at": None,
+        "uncovered_count": None,
+        "reason": "No versioned active-process proof; task success/version is insufficient",
+    }
+
+
 def get_deployment_size(target: TargetConfig) -> dict:
     """[READ] vCenter appliance deployment size (NEW in vSphere 9.1).
 
@@ -288,6 +300,7 @@ def get_patch_compliance(target: TargetConfig, cluster: str) -> dict:
         "unknown_status_hosts": buckets["unknown"],
         "scan_time": sanitize(str(data.get("scan_time", ""))) or None,
         "fields": _software_fields(data),
+        "patch_evidence": patch_evidence(data),
     }
 
 
@@ -315,4 +328,5 @@ def get_last_apply_result(target: TargetConfig, cluster: str) -> dict:
         "end_time": sanitize(str(data.get("end_time", ""))) or None,
         "note": _VERIFIED,
         "fields": _software_fields(data),
+        "patch_evidence": patch_evidence(data),
     }
