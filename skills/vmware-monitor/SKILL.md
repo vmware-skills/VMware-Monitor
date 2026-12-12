@@ -148,7 +148,7 @@ companion-skill calls an agent can follow. Examples: `references/capabilities.md
 
 ### Pre-Migration Assessment ("what can move, and together with what?")
 1. Summarise --> `vmware-monitor migration assess` (MCP: `get_migration_assessment`). Read `summary` and `coverage_gaps` first; per-VM detail is on request
-2. Page the VMs --> `migration candidates --readiness blocked|unmeasured` (MCP: `list_migration_candidates`). `ready` means "readable with no blocker", not target compatibility
+2. Show the worst VMs first --> `migration candidates --readiness blocked|unmeasured` (MCP: `list_migration_candidates`) returns a top-N page; `truncated`/`total` plus a hint say when rows were cut — raise `--limit` or narrow filters, never offset paging. `ready` means "readable with no blocker", not target compatibility
 3. Respect the gaps --> NSX/AVI/Aria/VKS evidence, guest OS support, target profiles and L2 traffic are unmeasured; a clean dependency graph is not proof of independence
 4. Keep advice separate from execution --> waves are advisory; this skill never migrates. Use `vmware-aiops` for the move and the companion skills for the gaps
 5. **If scope is unknown** --> cluster/folder/vApp values are required, and an unknown value is a teaching error, not an empty result. `--destination <dir>` writes HTML + CSV. Details: [`references/migration-assessment.md`](references/migration-assessment.md)
@@ -198,8 +198,8 @@ companion-skill calls an agent can follow. Examples: `references/capabilities.md
 | `get_cluster_patch_compliance` | **vSphere 9.1** — vLCM software (patch) compliance for one cluster over vSphere Automation REST. Param: `cluster` (MoID, e.g. `domain-c123`). `available:false` = vCenter answered 503 (likely mid-patch), not an error; `non_compliant_hosts` is `null` when the host-status field is unknown, never a false 0 |
 | `get_cluster_last_apply_result` | **vSphere 9.1** — result of the last vLCM remediation (apply) on one cluster (REST). Param: `cluster` (MoID). Reports outcome only; never runs a remediation |
 | `get_vcenter_deployment_size` | **vSphere 9.1** — vCenter appliance deployment size class (REST, NEW in 9.1). `available:false` on 503 |
-| `get_migration_assessment` | Read-only pre-migration summary: tri-state readiness, blocker counts, L1 dependency waves, coverage gaps, method notes. Details/files only on request; never migrates |
-| `list_migration_candidates` | Paginated per-VM readiness rows (blocked → unmeasured → ready) with name/readiness filters |
+| `get_migration_assessment` | Read-only against vSphere: tri-state readiness, blocker counts, L1 dependency waves, coverage gaps, method notes. Details on request; `destination` is an explicit local HTML/CSV write, never a vSphere write; never migrates |
+| `list_migration_candidates` | Top-N per-VM readiness rows (blocked → unmeasured → ready) with name/readiness filters; the envelope reports `truncated`/`total` — raise `limit` or narrow with filters |
 
 > **vSphere 9.1 honesty**: the three REST endpoints are spec-verified; their JSON fields are read defensively and each result self-labels pending live 9.1 replay. `get_host_memory_tiering` needs 8.0U3+; older targets get a teaching error. See `references/capabilities.md`.
 

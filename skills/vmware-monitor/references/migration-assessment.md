@@ -44,8 +44,18 @@ An empty scope is reported as *checked and empty*, not as a failed read.
 - usage gaps (CPU, memory or storage counters unread) weaken sizing but do not
   by themselves block a migration.
 
-The property distinction is deliberate: `snapshot = None` is a checked zero,
-while a missing `snapshot` property makes the VM `unmeasured`.
+The property distinction is deliberate: `vim.VirtualMachine.snapshot` is
+optional, so an absent `snapshot` key means "no snapshots" and is a checked
+zero. A returned `SnapshotInfo` whose root list cannot be read makes the VM
+`unmeasured`. Required collections such as `config.hardware.device` stay
+`unmeasured` when absent.
+
+**Known assumption**: the shared `_collect` helper builds its result from the
+PropertyCollector `propSet` only and ignores `missingSet`. Under a restricted
+account, a denied `snapshot` read and a VM with no snapshots can both surface
+as an absent key, so the checked-zero reading above is an explicit assumption
+in that case. Its behaviour under a restricted account has not been verified
+on real hardware.
 
 ## Blockers
 
@@ -72,7 +82,7 @@ Every edge is `L1_declarative` — configuration, not observed traffic.
 | vApp membership | Connects members into one component |
 | DRS VM-VM affinity, enabled | Connects members |
 | DRS VM-VM anti-affinity | Reported, but does **not** merge members |
-| DRS VM-host rule | Reported, but creates no VM-to-VM edge |
+| DRS VM-host rule | Reported, but creates no VM-to-VM edge. Its VM members are resolved from the `VmGroup` named by `vmGroupName`; a rule whose group cannot be resolved is a `drs_rule_members_unresolved` gap, never a silent skip |
 | Disabled or unread `enabled` | Reported, not applied to the wave graph |
 
 Gaps that make VMs `unmeasured` rather than "independent":
@@ -80,7 +90,9 @@ Gaps that make VMs `unmeasured` rather than "independent":
 - DRS rules could not be read (`drs_rules_unreadable`) — dependencies are
   unknown, not absent;
 - a rule names VMs outside the scope (`dependency_crosses_scope`);
-- an unclassified rule type (`drs_rule_type_unknown`).
+- an unclassified rule type (`drs_rule_type_unknown`);
+- a VM-host rule's VM group could not be resolved
+  (`drs_rule_members_unresolved`) — membership is unknown, not empty.
 
 `l2_network_traffic` is **always** present: no packet-level or flow evidence is
 read, so a clean dependency graph is never proof of independence.
@@ -102,12 +114,17 @@ to preserve. Waves are advisory, not a migration schedule.
 
 The default MCP/CLI result is a summary: readiness counts, blocker/attention
 counts, wave table, coverage gaps and method notes. `include_details` (CLI
-`--details`) adds paginated envelopes for VM rows, blocker findings and
-dependency groups.
+`--details`) adds top-N envelopes for VM rows, blocker findings and
+dependency groups (`limit`/`truncated`; raise the limit to see more).
 
 `list_migration_candidates` returns the family list envelope
 `{items, returned, limit, total, truncated, hint}` with rows ordered blocked →
 unmeasured → ready, plus name and readiness filters.
+
+This is a **top-N page, not offset paging**: when `truncated` is true, raise
+`limit` or narrow with `name_filter`/`readiness`/`scope` to see the rest. There
+is no `offset` parameter, and the envelope never claims a page beyond the
+requested `limit`.
 
 ## Report files
 
@@ -128,6 +145,11 @@ The directory goes through the family host-path check. Over a network MCP
 transport it must be inside `VMWARE_MCP_FILE_ROOT`; the server's configuration
 and token directories are always refused. The default is no file at all.
 
+**Read-only scope**: read-only refers to vSphere — no vSphere object is ever
+modified or migrated. Writing these local report files when `destination` is
+set is a deliberate, explicit, opt-in host side effect; omit `destination` and
+the tool writes nothing.
+
 ## Limits in this first version
 
 - No L2 traffic observation; no NSX/AVI/Aria/VKS evidence (those are explicit
@@ -135,4 +157,6 @@ and token directories are always refused. The default is no file at all.
 - No target-platform profile, no guest-OS support matrix, no Aria rightsizing.
 - No tag scope, no migration execution, no scheduled waves.
 - Not exercised against real vCenter/ESXi hardware in this change; all tests
-  use synthetic pyVmomi properties.
+  use synthetic pyVmomi properties. In particular, whether a restricted
+  account's denied optional-property read is distinguishable from an absent
+  key is unverified because `missingSet` is ignored.

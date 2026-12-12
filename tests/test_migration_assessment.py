@@ -12,10 +12,11 @@ to pin the *honesty* rules as hard as the feature:
 
 from __future__ import annotations
 
+from dataclasses import replace
 from datetime import datetime, timedelta, timezone
 
 import pytest
-from pyVmomi import vim
+from pyVmomi import vim, vmodl
 
 from vmware_monitor.ops import (
     migration_assessment,
@@ -189,6 +190,52 @@ def _usb() -> vim.vm.device.VirtualUSB:
     return device
 
 
+def _rejecting_collector(entries):
+    """Fake ``_collect`` that rejects base-typed property subpaths.
+
+    Real vCenter 8.0.3 refuses ``configurationEx.rule`` because the declared
+    property type is ``vim.ComputeResource.ConfigInfo``; only the runtime
+    ``vim.cluster.ConfigInfoEx`` carries ``rule``/``group``. A request for the
+    whole ``configurationEx`` resolves, a request for a subpath raises
+    ``vmodl.query.InvalidProperty``. ``entries`` are the real
+    ``(managed_object, props)`` pairs ``_collect`` returns, holding runtime
+    ``ConfigInfoEx`` objects, so the test exercises the parsing path, not just
+    a dict shape.
+    """
+    requested: list[tuple[str, ...]] = []
+
+    def fake_collect(si, obj_type, paths):
+        requested.append(tuple(paths))
+        for path in paths:
+            if path.startswith("configurationEx."):
+                raise vmodl.query.InvalidProperty()
+        return list(entries)
+
+    return fake_collect, requested
+
+
+def _config_info(rule_list=(), group_list=()) -> vim.cluster.ConfigInfoEx:
+    config = vim.cluster.ConfigInfoEx()
+    config.rule = list(rule_list)
+    config.group = list(group_list)
+    return config
+
+
+def _vm_group(name: str, vms) -> vim.cluster.VmGroup:
+    group = vim.cluster.VmGroup()
+    group.name = name
+    group.vm = list(vms)
+    return group
+
+
+def _vm_host_rule(name: str, vm_group_name: str, *, enabled=True) -> vim.cluster.VmHostRuleInfo:
+    rule = vim.cluster.VmHostRuleInfo()
+    rule.name = name
+    rule.enabled = enabled
+    rule.vmGroupName = vm_group_name
+    return rule
+
+
 def _affinity(name: str, vms, *, enabled=True, mandatory=True) -> vim.cluster.AffinityRuleSpec:
     rule = vim.cluster.AffinityRuleSpec()
     rule.name = name
@@ -280,9 +327,26 @@ def test_missing_config_is_unmeasured_with_every_config_derived_field_noted():
 
 
 @pytest.mark.unit
-def test_missing_snapshot_and_device_collections_are_unmeasured():
+def test_missing_devices_is_unmeasured_but_absent_snapshot_key_is_a_checked_zero():
+    # vim.VirtualMachine.snapshot is optional: vCenter omits the key when the VM
+    # has no snapshots. Absence is therefore a checked zero, not a read failure.
+    # config.hardware.device is still a required collection: its absence stays
+    # unmeasured.
     facts = _facts("web-1", moid="vm-1", devices_key=False, snapshot_key=False)
     assert "devices" in facts.incomplete_fields
+    assert "snapshots" not in facts.incomplete_fields
+    assert facts.snapshot_count == 0
+    assert facts.snapshot_depth == 0
+    assert facts.oldest_snapshot_age_days is None
+
+
+@pytest.mark.unit
+def test_snapshot_info_with_unreadable_root_list_is_unmeasured():
+    info = vim.vm.SnapshotInfo()
+    # rootSnapshotList is required on SnapshotInfo, so simulate the property
+    # not coming back from vSphere by removing it from the instance state.
+    info.__dict__.pop("rootSnapshotList", None)
+    facts = _facts("web-1", moid="vm-1", snapshot=info)
     assert "snapshots" in facts.incomplete_fields
     assert facts.snapshot_count is None
 
@@ -521,6 +585,91 @@ def test_rule_crossing_scope_marks_in_scope_vm_unmeasured():
 
 
 @pytest.mark.unit
+def test_cluster_configuration_is_read_as_one_object_never_by_base_typed_subpath(monkeypatch):
+    # Old code asked for "configurationEx.rule". On a real 8.0.3 vCenter that
+    # raises vmodl.query.InvalidProperty because configurationEx is declared as
+    # vim.ComputeResource.ConfigInfo. The fake collector below reproduces that
+    # rejection, so this test only passes when the whole object is requested.
+    cluster = CLUSTER_TYPE("domain-c1")
+    rules = [_affinity("together", [_vm("vm-1"), _vm("vm-2")])]
+    config = _config_info(rules)
+    fake_collect, requested = _rejecting_collector(
+        [(cluster, {"name": "cluster-a", "configurationEx": config})]
+    )
+    monkeypatch.setattr(migration_dependencies, "_collect", fake_collect)
+    vms = (_facts("a", moid="vm-1"), _facts("b", moid="vm-2"))
+
+    result = migration_dependencies.collect_dependency_groups(object(), vms)
+
+    requested_paths = {path for paths in requested for path in paths}
+    assert "configurationEx" in requested_paths
+    assert not any(path.startswith("configurationEx.") for path in requested_paths)
+    group = next(g for g in result.groups if g.kind == "drs_affinity")
+    assert group.members == ("vm-1", "vm-2")
+    assert result.unmeasured_vms == ()
+
+
+@pytest.mark.unit
+def test_unreadable_cluster_config_marks_only_that_cluster_unmeasured(monkeypatch):
+    # A missing configurationEx for one cluster must not turn every VM in the
+    # scope unmeasured; only the affected cluster's VMs lose evidence.
+    a = _facts("a", moid="vm-1")  # cluster-a
+    b = replace(_facts("b", moid="vm-2"), cluster="cluster-b")
+    config_a = _config_info()
+    fake_collect, _requested = _rejecting_collector(
+        [
+            (CLUSTER_TYPE("domain-c1"), {"name": "cluster-a", "configurationEx": config_a}),
+            (CLUSTER_TYPE("domain-c2"), {"name": "cluster-b"}),
+        ]
+    )
+    monkeypatch.setattr(migration_dependencies, "_collect", fake_collect)
+
+    result = migration_dependencies.collect_dependency_groups(object(), (a, b))
+
+    assert result.unmeasured_vms == ("vm-2",)
+    assert any(g.kind == "drs_rules_unreadable" for g in result.gaps)
+
+
+@pytest.mark.unit
+def test_vm_host_rule_members_resolve_from_vm_group_and_the_rule_is_reported(monkeypatch):
+    # vim.cluster.VmHostRuleInfo has no .vm attribute. Its members are the VMs
+    # of the named VmGroup in configurationEx.group. Before the fix this rule
+    # was silently dropped (empty members -> continue).
+    rule = _vm_host_rule("host-affinity", "web-group")
+    groups = [_vm_group("web-group", [_vm("vm-1"), _vm("vm-2")])]
+    config = _config_info([rule], groups)
+    fake_collect, _requested = _rejecting_collector(
+        [(CLUSTER_TYPE("domain-c1"), {"name": "cluster-a", "configurationEx": config})]
+    )
+    monkeypatch.setattr(migration_dependencies, "_collect", fake_collect)
+    vms = (_facts("a", moid="vm-1"), _facts("b", moid="vm-2"))
+
+    result = migration_dependencies.collect_dependency_groups(object(), vms)
+
+    group = next(g for g in result.groups if g.kind == "drs_vm_host")
+    assert group.members == ("vm-1", "vm-2")
+    assert group.connects is False
+    assert group.applied is True
+    assert result.unmeasured_vms == ()
+
+
+@pytest.mark.unit
+def test_vm_host_rule_with_unknown_vm_group_is_a_reported_gap_not_a_silent_skip(monkeypatch):
+    rule = _vm_host_rule("host-affinity", "missing-group")
+    config = _config_info([rule], [])
+    fake_collect, _requested = _rejecting_collector(
+        [(CLUSTER_TYPE("domain-c1"), {"name": "cluster-a", "configurationEx": config})]
+    )
+    monkeypatch.setattr(migration_dependencies, "_collect", fake_collect)
+    vms = (_facts("a", moid="vm-1"),)
+
+    result = migration_dependencies.collect_dependency_groups(object(), vms)
+
+    assert any(g.kind == "drs_rule_members_unresolved" for g in result.gaps)
+    assert not any(g.kind == "drs_vm_host" for g in result.groups)
+
+
+@pytest.mark.unit
 def test_unreadable_drs_rules_leave_every_vm_unmeasured(monkeypatch):
     vm = _facts("a", moid="vm-1")
 
@@ -666,8 +815,9 @@ def test_affinity_unknown_state_cannot_produce_ready_waves(monkeypatch, enabled,
     vms = (_facts("a", moid="vm-1"), _facts("b", moid="vm-2"))
     rule = _affinity("together", [_vm("vm-1"), _vm("vm-2")], enabled=enabled)
     monkeypatch.setattr(migration_assessment, "collect_vm_facts", lambda *a, **k: _inventory(*vms))
+    config = _config_info([rule])
     monkeypatch.setattr(migration_dependencies, "_collect", lambda *a: [
-        (object(), {"name": "cluster-a", "configurationEx.rule": [rule]})
+        (object(), {"name": "cluster-a", "configurationEx": config})
     ])
     assessment = migration_assessment.get_migration_assessment(object(), "vc", include_details=True)
     candidates = migration_assessment.list_migration_candidates(object(), "vc")
@@ -712,7 +862,9 @@ def test_assessment_keeps_empty_scope_green_and_states_no_vms(monkeypatch):
     result = migration_assessment.get_migration_assessment(object(), "vc-1")
 
     assert result["summary"]["vms_total"] == 0
-    assert result["summary"]["waves"] == 0
+    assert result["summary"]["wave_count"] == 0
+    # One name for one value: the duplicate "waves" summary key was removed.
+    assert "waves" not in result["summary"]
     assert result["scope"]["resolved"] is True
     assert "no vms matched" in result["scope"]["note"].lower()
     assert result["details_included"] is False
