@@ -287,6 +287,16 @@ item is a ready-to-use hint pointing to the correct companion skill and tool:
 | HA/DRS | `DasHostFailedEvent`, `DrsVmMigratedEvent`, `DrsSoftRuleViolationEvent` |
 | Auth | `UserLoginSessionEvent`, `BadUsernameSessionEvent` |
 
+## 2b. Migration assessment — readiness, dependencies, waves
+
+`get_migration_assessment` (CLI `migration assess`) returns `summary`, `waves`, `coverage_gaps`, `notes` and `waves_note`. `vms`, `blocker_findings` and `dependencies` are `null` unless `include_details=True`. `list_migration_candidates` (CLI `migration candidates`) returns the list envelope with `counts` and rows ordered blocked → unmeasured → ready.
+
+Readiness is one of `blocked` / `unmeasured` / `ready`. `ready` means every required property was read and no blocker was found; it is **not** a guest-OS or target-platform compatibility guarantee. `snapshot=None` is a checked zero, while a missing snapshot property makes the VM `unmeasured`. Attention-only findings (old hardware version) never change readiness. `blocker_counts` counts unique VMs per kind, not devices.
+
+Dependencies are `L1_declarative` only (vApp, enabled DRS VM-VM affinity). Anti-affinity, VM-host rules and disabled rules are reported but do not connect. An unreadable DRS rule set, an unclassified rule type or a rule crossing the scope lifts ready VMs to `unmeasured`. `l2_network_traffic` is always a gap. NSX/AVI/Aria/VKS, guest-OS support and target profiles are explicit gaps, never silent passes. Waves keep dependency components atomic and put blocked components last; a component over `max_vms_per_wave` stays whole and is flagged.
+
+`destination` writes self-contained HTML plus CSV files (VM, blocker, dependency, wave, coverage gaps). CSV keeps unmeasured rows and prefixes formula-leading cells. **Typical response tokens**: ~500 summary; details scale with VM count.
+
 ## 3. VM Info & Snapshot List
 
 | Feature | Details |

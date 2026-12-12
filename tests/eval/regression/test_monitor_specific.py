@@ -102,7 +102,11 @@ def test_mcp_exposes_snapshot_listing() -> None:
         "get_cluster_patch_compliance",
         "get_cluster_last_apply_result",
         "get_vcenter_deployment_size",
+        # Read-only pre-migration assessment: tri-state readiness, L1
+        # declarative dependencies, advisory waves; never executes a migration.
+        "get_migration_assessment",
+        "list_migration_candidates",
     }
     missing = expected_new - tools
     assert not missing, f"observability tools missing from MCP: {sorted(missing)}"
-    assert len(tools) == 33, f"expected 33 MCP tools, got {len(tools)}: {sorted(tools)}"
+    assert len(tools) == 35, f"expected 35 MCP tools, got {len(tools)}: {sorted(tools)}"

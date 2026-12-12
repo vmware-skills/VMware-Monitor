@@ -60,4 +60,8 @@ REQUIREMENTS: dict[str, list[str] | None] = {
     "get_cluster_patch_compliance": None,
     "get_cluster_last_apply_result": None,
     "get_vcenter_deployment_size": None,
+    # Migration assessment reads the VM inventory, hosts, clusters (DRS rules),
+    # datastores, networks and folders through the same PropertyCollector view.
+    "get_migration_assessment": _READ,
+    "list_migration_candidates": _READ,
 }

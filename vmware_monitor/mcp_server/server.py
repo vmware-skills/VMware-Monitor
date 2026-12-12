@@ -665,6 +665,10 @@ def main(
 # last so ``mcp`` and the tool helpers above are fully defined first.
 from vmware_monitor.mcp_server import tools_vsphere91  # noqa: E402,F401
 
+# Read-only migration assessment (vSphere-native evidence only) is also isolated:
+# it composes its own ops modules and imports no other skill (HLD review H4).
+from vmware_monitor.mcp_server import tools_migration  # noqa: E402,F401
+
 # The docstrings above are the schema. `describe_tool_parameters` copies each
 # `Args:` entry into the JSON schema an agent actually reads, and closes the
 # object. Without it every parameter reaches the model as a bare name and a

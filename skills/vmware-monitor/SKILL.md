@@ -24,7 +24,7 @@ compatibility: >
 
 > **Disclaimer**: This is a community-maintained open-source project and is **not affiliated with, endorsed by, or sponsored by VMware, Inc. or Broadcom Inc.** "VMware" and "vSphere" are trademarks of Broadcom. Source code is publicly auditable at [github.com/vmware-skills/VMware-Monitor](https://github.com/vmware-skills/VMware-Monitor) under the MIT license.
 
-Read-only VMware vCenter/ESXi monitoring — 33 MCP tools, zero destructive code.
+Read-only VMware vCenter/ESXi monitoring — 35 MCP tools, zero destructive code.
 
 > **Read-only toward vSphere**: no code path changes vCenter/ESXi state — no power, create, delete, snapshot, or reconfigure call exists. On vCenter it opens only its login session and short-lived query handles it releases. Gate: [`tests/eval/regression/test_read_only_enforcement.py`](https://github.com/vmware-skills/VMware-Monitor/blob/main/tests/eval/regression/test_read_only_enforcement.py) (source repo, not this bundle) requires every vSphere method called to be on a reviewed allowlist, checked against pyVmomi's type metadata. It checks source, not runtime, and no CI runs it. Independent of this code: use a dedicated account with vCenter's Read-Only role.
 > **Local writes** (this machine only): `init` writes `~/.vmware-monitor/config.yaml` and `.env` (0600; plaintext passwords are rewritten as `b64:` on load); audit logs `~/.vmware/audit.db` (MCP and CLI) and `~/.vmware-monitor/audit.log` (CLI); `--html` snapshots in `~/vmware-health/`; after `daemon start` only, `scan.log`, `daemon.pid` and opt-in webhook posts.
@@ -47,6 +47,7 @@ Read-only VMware vCenter/ESXi monitoring — 33 MCP tools, zero destructive code
 | **VM Details** | CPU, memory, disks, NICs, snapshots, guest OS, IP |
 | **Scanning** | Scheduled alarm/log scanning with Slack/Discord webhooks |
 | **vSphere 9.1** | Host memory tiering (DRAM/NVMe uplift), vLCM cluster patch compliance & last-apply result, vCenter deployment size |
+| **Migration Assessment** | Read-only pre-migration triage: per-VM blockers and tri-state readiness, L1 declarative dependencies, advisory waves; HTML/CSV report |
 
 ## Quick Install
 
@@ -66,8 +67,7 @@ vmware-monitor doctor
 ### Alarm/Event Output: `suggested_actions` Field
 
 `get_alarms` and `get_events` results include `suggested_actions`: ready-to-use
-companion-skill tool calls (e.g. `"vmware-aiops: acknowledge_vcenter_alarm(...)"`)
-an agent can follow directly. Example: `references/capabilities.md`.
+companion-skill calls an agent can follow. Examples: `references/capabilities.md`.
 
 **Use companion skills for**:
 - Power on/off, deploy, clone, migrate --> `vmware-aiops`
@@ -102,7 +102,7 @@ an agent can follow directly. Example: `references/capabilities.md`.
 1. One glance --> `vmware-monitor summary` (MCP: `get_cluster_health_summary`). Read `top_issues` first (worst first, each with a drill-down `next step`); the per-cluster table is context. `issues_total` shows how many anomalies existed before the top-N cap
 2. Tighten or widen the focus --> `--top 5` for the 5 most urgent, `--top 20` for more, `--top 0` to hide the list and just see the table
 3. Drill into what the list points at --> e.g. a `host_down` row → `inventory hosts`; an `alarm` row → `get_alarms`; a `capacity` row → `perf hosts` / `capacity datastores`; scope with `--cluster prod-a`
-4. Reshape the view on request --> the output ends with a friendly hint; the operator can say "add datastore free space", "only show clusters needing attention", or "save this as an HTML page". Default layout, columns, and thresholds live in [`references/health-summary-template.md`](references/health-summary-template.md) and are meant to be edited
+4. Reshape on request --> the output suggests edits ("add datastore free space", "only clusters needing attention"); default layout and thresholds live in [`references/health-summary-template.md`](references/health-summary-template.md) and are editable
 5. Save an offline snapshot --> `vmware-monitor summary --html` writes a self-contained HTML file (no external assets, nothing uploaded) to `~/vmware-health/cluster-health-<vc>-<timestamp>.html`; `--html-path <file>` for an explicit path. It is a snapshot, not a live page — re-run to refresh
 6. **On a very large fleet** --> add `--no-vms` to skip the VM rollup pass when you only need host/alarm/capacity signals
 7. **`totals.clusters` is 0** --> not empty: un-clustered hosts (standalone ESXi, or a cluster-less vCenter) form the `(standalone hosts)` row, still in `totals` and `top_issues`
@@ -119,18 +119,14 @@ an agent can follow directly. Example: `references/capabilities.md`.
 
 ### Object-Centered Investigation ("what is happening around this VM / host / datastore?")
 
-**Judgment**: this is the drill-down the operator wants after triage points at a problem — one call *correlates* the object with its surrounding infrastructure and recent history, so you explain the aggregated result in operational language instead of stitching five tools yourself. The tool aggregates; you never dump raw inventory into the conversation.
+**Judgment**: one call *correlates* the object with its infrastructure and recent history, so you explain the result instead of stitching five tools. Offer levels progressively; ask which level only when genuinely ambiguous.
 
-Offer the levels progressively — do **not** ask for details the environment already fixes:
-1. **Start at the top** --> `get_cross_vcenter_attention` (CLI: `vmware-monitor attention`) for "what needs attention now?" across every vCenter. If only one vCenter is configured, skip straight to its `get_cluster_health_summary` — no need to ask which target
-2. **Offer to drill into an object** the top-issues list points at. Ask *which level* only when it is genuinely ambiguous:
-   - a VM --> `investigate_vm` (CLI: `vmware-monitor investigate vm <name>`) → VM state and events, snapshots, alarms, host/cluster/datastore context and performance. The timeline contains only the VM’s own events; investigate related objects separately for their events
-   - a host --> `investigate_host` (CLI: `investigate host <name>`) → host state, cluster context, the VMs it runs, mounted datastores, alarms, performance, correlated timeline
-   - a datastore --> `investigate_datastore` (CLI: `investigate datastore <name>`) → capacity/free, mounting hosts, VMs it backs, alarms, correlated timeline
-3. **Widen or narrow** on request --> `--hours 72` for a longer event window; the bundle ends with a hint listing what is adjustable
-4. **Make it tangible** --> add `--html` to any `investigate`/`attention` command for a self-contained offline snapshot (drill-down sections collapse/expand natively, no JS, nothing uploaded) written to `~/vmware-health/`
-5. **If the object name is unknown** --> the tool returns a *teaching* error naming exactly how to list the objects (`list_virtual_machines` / `list_esxi_hosts` / `list_all_datastores`); get the exact name and retry
-6. **If a vCenter is unreachable** (attention only) --> it is listed under `unreachable` with a reason and the rest still aggregate — surface the gap, don't fail the whole view
+1. **Start at the top** --> `get_cross_vcenter_attention` (CLI: `attention`). With one vCenter, skip to its `get_cluster_health_summary`.
+2. **Drill into an object** --> `investigate_vm` (`investigate vm <name>`), `investigate_host`, or `investigate_datastore`: state, related infrastructure, alarms, performance and the object’s own newest-first events. Investigate related objects separately for their events.
+3. **Widen or narrow** --> `--hours 72`; the bundle ends with a hint listing what is adjustable.
+4. **Make it tangible** --> add `--html` for a self-contained offline snapshot in `~/vmware-health/` (no JS, nothing uploaded).
+5. **If the name is unknown** --> the *teaching* error names the listing tool (`list_virtual_machines` / `list_esxi_hosts` / `list_all_datastores`).
+6. **If a vCenter is unreachable** (attention only) --> listed under `unreachable` with a reason; the rest still aggregate — surface the gap.
 
 ### Performance Triage ("the cluster feels slow")
 **Judgment**: inventory shows *configured* capacity (cores, GB); it cannot tell you what is actually hot. Use the real-time perf tools, then narrow.
@@ -150,6 +146,13 @@ Offer the levels progressively — do **not** ask for details the environment al
 2. Start daemon --> `vmware-monitor daemon start`
 3. Daemon scans every 15 min, sends alerts to Slack/Discord
 
+### Pre-Migration Assessment ("what can move, and together with what?")
+1. Summarise --> `vmware-monitor migration assess` (MCP: `get_migration_assessment`). Read `summary` and `coverage_gaps` first; per-VM detail is on request
+2. Page the VMs --> `migration candidates --readiness blocked|unmeasured` (MCP: `list_migration_candidates`). `ready` means "readable with no blocker", not target compatibility
+3. Respect the gaps --> NSX/AVI/Aria/VKS evidence, guest OS support, target profiles and L2 traffic are unmeasured; a clean dependency graph is not proof of independence
+4. Keep advice separate from execution --> waves are advisory; this skill never migrates. Use `vmware-aiops` for the move and the companion skills for the gaps
+5. **If scope is unknown** --> cluster/folder/vApp values are required, and an unknown value is a teaching error, not an empty result. `--destination <dir>` writes HTML + CSV. Details: [`references/migration-assessment.md`](references/migration-assessment.md)
+
 ## Usage Mode
 
 | Scenario | Recommended | Why |
@@ -158,7 +161,7 @@ Offer the levels progressively — do **not** ask for details the environment al
 | Cloud models (Claude, GPT-4o) | Either | MCP gives structured JSON I/O |
 | Automated pipelines | **MCP** | Type-safe parameters, structured output |
 
-## MCP Tools (33 — all read-only)
+## MCP Tools (35 — all read-only)
 
 | Tool | Description |
 |------|------------|
@@ -195,8 +198,10 @@ Offer the levels progressively — do **not** ask for details the environment al
 | `get_cluster_patch_compliance` | **vSphere 9.1** — vLCM software (patch) compliance for one cluster over vSphere Automation REST. Param: `cluster` (MoID, e.g. `domain-c123`). `available:false` = vCenter answered 503 (likely mid-patch), not an error; `non_compliant_hosts` is `null` when the host-status field is unknown, never a false 0 |
 | `get_cluster_last_apply_result` | **vSphere 9.1** — result of the last vLCM remediation (apply) on one cluster (REST). Param: `cluster` (MoID). Reports outcome only; never runs a remediation |
 | `get_vcenter_deployment_size` | **vSphere 9.1** — vCenter appliance deployment size class (REST, NEW in 9.1). `available:false` on 503 |
+| `get_migration_assessment` | Read-only pre-migration summary: tri-state readiness, blocker counts, L1 dependency waves, coverage gaps, method notes. Details/files only on request; never migrates |
+| `list_migration_candidates` | Paginated per-VM readiness rows (blocked → unmeasured → ready) with name/readiness filters |
 
-> **vSphere 9.1 field-parse honesty**: the 3 REST tools' *endpoints* are spec-verified, but their JSON field names have NOT yet been replayed against a live 9.1 vCenter — every field is read defensively and each result self-labels via its `note` (`endpoint verified; field parse best-effort pending live 9.1 vCenter`). `get_host_memory_tiering` requires vCenter/ESXi 8.0U3+; older targets raise a teaching error naming the missing property.
+> **vSphere 9.1 honesty**: the three REST endpoints are spec-verified; their JSON fields are read defensively and each result self-labels pending live 9.1 replay. `get_host_memory_tiering` needs 8.0U3+; older targets get a teaching error. See `references/capabilities.md`.
 
 No tool modifies, creates, or deletes any vCenter/ESXi resource.
 Performance/capacity readings are point-in-time samples — this skill retains no
@@ -204,18 +209,17 @@ history, so it never reports a fabricated "trend" or runway date.
 
 ### List result shape
 
-The 21 row-listing tools above (including `get_host_memory_tiering`) return the family list envelope
-`{items, returned, limit, total, truncated, hint}`, not a bare array. Read
-`truncated` before summarising: `true` means more rows exist — never call
-`items` the whole picture; `false` means complete, so empty `items` means
-"checked, found none" — for `scan_host_logs`, only if `logs_unavailable`
-(logs it could not read) is empty too. A `null` `total`
+The 22 row-listing tools above (including `get_host_memory_tiering` and
+`list_migration_candidates`) return `{items, returned, limit, total, truncated,
+hint}`, not a bare array. Read `truncated` before summarising: `true` means more
+rows exist; `false` makes empty `items` a checked "found none" (for
+`scan_host_logs`, only if `logs_unavailable` is empty too). A `null` `total`
 (`get_events`, `scan_host_logs`) is deliberate. Aggregate tools return
 purpose-built objects — see `references/capabilities.md`.
 
 ## Read-Only by Design
 
-All 33 tools are vSphere reads (local writes: see top). Running
+All 35 tools are vSphere reads (local writes: see top). Running
 with local or small models? See
 [`references/agent-guardrails.md`](references/agent-guardrails.md).
 
@@ -233,6 +237,8 @@ vmware-monitor vm info <vm-name> [--target <t>]
 vmware-monitor memory tiering [--host <esxi>] [--target <t>]        # vSphere 9.1
 vmware-monitor patch compliance|last-apply <cluster-moid> [--target <t>]   # vSphere 9.1 (vLCM)
 vmware-monitor deployment-size [--target <t>]                      # vSphere 9.1
+vmware-monitor migration assess [--scope cluster|folder|vapp --scope-value <v>] [--details] [--destination <dir>]
+vmware-monitor migration candidates [--readiness blocked|unmeasured|ready] [--name <substr>] [--limit 50]
 vmware-monitor scan now | scan logs [--host <name>] | daemon start|stop|status | doctor [--skip-auth]
 ```
 
@@ -261,12 +267,9 @@ vCenter may be under heavy load. Try targeting a specific ESXi host directly ins
 The account has no vSphere role. Assign one (Read-Only or higher) on the vCenter root folder; `vmware-monitor doctor` reports this case by name.
 
 ### Should I set `environment:` on a read-only skill?
-Optional: add `environment: production` (or `staging`, `lab`, your own label)
-to each target in `~/.vmware-monitor/config.yaml`. Reads are never gated by it.
-It matters for the write skills (`vmware-aiops`, `vmware-storage`, `vmware-nsx`)
-on the same vCenter: an environment-scoped `deny` rule in `~/.vmware/rules.yaml`
-can match the label to block their writes (e.g. freeze `production`).
-Config example: `references/setup-guide.md`.
+Optional: add `environment: production|staging|lab` to each target. Reads are never
+gated by it; it lets an environment-scoped `deny` rule in `~/.vmware/rules.yaml`
+block writes by other skills on the same vCenter. Example: `references/setup-guide.md`.
 
 ## Setup
 

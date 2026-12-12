@@ -178,7 +178,7 @@ For Claude Code / Cursor users who prefer structured tool calls, add to `~/.clau
 > PyPI on each launch and breaks behind corporate TLS proxies. The legacy
 > `vmware-monitor-mcp` entry point is also kept for backward compatibility.
 
-MCP exposes 33 read-only tools:
+MCP exposes 35 read-only tools:
 
 | Group | Tools |
 |---|---|
@@ -190,6 +190,7 @@ MCP exposes 33 read-only tools:
 | Investigation bundles | `investigate_vm`, `investigate_host`, `investigate_datastore` |
 | Patching & vSphere 9 | `get_cluster_patch_compliance`, `get_cluster_last_apply_result`, `get_host_memory_tiering`, `get_vcenter_deployment_size` |
 | Backups | `get_vm_backup_snapshot_history` |
+| Migration assessment | `get_migration_assessment`, `list_migration_candidates` |
 | Account access | `get_access_info` |
 
 All accept an optional `target` parameter except `get_cross_vcenter_attention`, which
@@ -198,6 +199,11 @@ sweeps every configured target by design.
 List-style tools take `limit` (default 50) to keep large inventories from flooding
 context; `list_virtual_machines` additionally supports `sort_by`, `power_state`,
 `fields`, and `folder_filter`.
+
+Migration assessment reads only vSphere configuration and executes nothing. Its
+`destination` option writes an offline HTML/CSV report; over a network MCP transport
+that directory must be inside `VMWARE_MCP_FILE_ROOT`, and configuration/token
+directories are always refused. Details: [`migration-assessment.md`](migration-assessment.md).
 
 ### Password obfuscation at rest
 
@@ -316,7 +322,7 @@ nothing in the skill can stop the same credentials being used another way.
 
 ### MCP Server — Local Agent Compatibility
 
-The MCP server works with any MCP-compatible agent via stdio transport. All 33 tools are **read-only** toward vSphere. Config templates in `examples/mcp-configs/`:
+The MCP server works with any MCP-compatible agent via stdio transport. All 35 tools are **read-only** toward vSphere. Config templates in `examples/mcp-configs/`:
 
 | Agent | Local Models | Config Template |
 |-------|:----------:|-----------------|
