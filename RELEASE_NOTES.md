@@ -1,3 +1,9 @@
+## v2.7.0 (2026-12-13)
+
+Add migration assessment and read-only HyperArmor summaries; preserve explicit snapshot read failures as unmeasured and treat zero-host patch compliance as unknown.
+
+Validation details and remaining device/SDK limits are retained in the following entries. Local synthetic checks do not establish new live backend compatibility.
+
 ## v2.6.5 — Event, VM investigation and capacity reporting corrections
 
 Show event objects with safe terminal formatting and fallback names; classify successful DRS migrations as informational. Report thin-provisioned capacity as context while flagging high actual utilization separately from vCenter alarms.
@@ -2365,7 +2371,7 @@ Extracted from [VMware-AIops](https://github.com/vmware-skills/VMware-AIops) as 
 
 Requires Python >= 3.10, pyVmomi >= 8.0.3.0.
 
-## Unreleased local SP-1/2/3 candidate — 2026-12-01
+### Included change local SP-1/2/3 candidate — 2026-12-01
 
 Added conservative catalog/four-fact report metadata and existing nested vLCM read regression. No official VMSA matrix additions, runtime claim, new remote endpoint or release.
 
