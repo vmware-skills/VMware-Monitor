@@ -20,7 +20,8 @@ def configure(tmp_path, monkeypatch):
         f"    ca_file: {ca}\n"
         "    token_env: SYNTHETIC_TOKEN\n"
         "    environment: lab\n"
-        "targets: []\n"
+        "targets: []\n",
+        encoding="utf-8",
     )
     monkeypatch.setenv("SYNTHETIC_TOKEN", "synthetic-secret")
     return p
@@ -66,9 +67,10 @@ def test_snapshot_stays_bound_across_config_update(tmp_path, monkeypatch):
     def call(target, config):
         seen.append(load_config(config).environment_for(target))
         p.write_text(
-            p.read_text()
+            p.read_text(encoding="utf-8")
             .replace("console.example", "changed.example")
-            .replace("environment: lab", "environment: newlab")
+            .replace("environment: lab", "environment: newlab"),
+            encoding="utf-8",
         )
         seen.append(load_config(config).environment_for(target))
         return fetch_summary(
@@ -150,7 +152,8 @@ def test_real_policy_both_entrypoints_deny_then_allow(tmp_path, monkeypatch):
         "  - name: no-lab\n"
         '    operations: ["get_hyperarmor_deployment_summary"]\n'
         '    environments: ["lab"]\n'
-        "    reason: denied\n"
+        "    reason: denied\n",
+        encoding="utf-8",
     )
     engine = PolicyEngine(rules_path=rules)
     monkeypatch.setattr(guard_module, "get_policy_engine", lambda: engine)
@@ -171,7 +174,7 @@ def test_real_policy_both_entrypoints_deny_then_allow(tmp_path, monkeypatch):
     assert result.exit_code != 0 and requests == []
     assert "error" in get_hyperarmor_deployment_summary("lab")
     assert requests == []
-    rules.write_text("deny: []\n")
+    rules.write_text("deny: []\n", encoding="utf-8")
     engine = PolicyEngine(rules_path=rules)
     result = CliRunner().invoke(app, ["hyperarmor-summary", "--target", "lab", "--config", str(p)])
     assert result.exit_code == 0, result.output
@@ -192,7 +195,7 @@ def test_next_call_uses_updated_url_and_snapshot_is_stable(tmp_path, monkeypatch
     guard_module = importlib.import_module("vmware_policy.guard")
     p = configure(tmp_path, monkeypatch)
     rules = tmp_path / "rules.yaml"
-    rules.write_text("deny: []\n")
+    rules.write_text("deny: []\n", encoding="utf-8")
     engine = PolicyEngine(rules_path=rules)
     monkeypatch.setattr(guard_module, "get_policy_engine", lambda: engine)
     original_check = engine.check_allowed
@@ -203,9 +206,10 @@ def test_next_call_uses_updated_url_and_snapshot_is_stable(tmp_path, monkeypatch
         if first[0]:
             first[0] = False
             p.write_text(
-                p.read_text()
+                p.read_text(encoding="utf-8")
                 .replace("console.example", "changed.example")
-                .replace("environment: lab", "environment: next")
+                .replace("environment: lab", "environment: next"),
+                encoding="utf-8",
             )
         return result
 
@@ -247,7 +251,7 @@ def test_mcp_snapshot_binds_url_ca_and_environment(tmp_path, monkeypatch):
     new_ca = tmp_path / "new-ca.pem"
     new_ca.write_bytes(Path(old_ca).read_bytes())
     rules = tmp_path / "rules.yaml"
-    rules.write_text("deny: []\n")
+    rules.write_text("deny: []\n", encoding="utf-8")
     engine = PolicyEngine(rules_path=rules)
     monkeypatch.setattr(guard_module, "get_policy_engine", lambda: engine)
     original = engine.check_allowed
@@ -258,10 +262,11 @@ def test_mcp_snapshot_binds_url_ca_and_environment(tmp_path, monkeypatch):
         if first[0]:
             first[0] = False
             p.write_text(
-                p.read_text()
+                p.read_text(encoding="utf-8")
                 .replace("console.example", "changed.example")
                 .replace("environment: lab", "environment: next")
-                .replace(old_ca, str(new_ca))
+                .replace(old_ca, str(new_ca)),
+                encoding="utf-8",
             )
         return result
 
@@ -291,7 +296,7 @@ def test_invalid_alias_config_never_opens_http(tmp_path, monkeypatch):
     import vmware_monitor.ops.hyperarmor as adapter
 
     p = configure(tmp_path, monkeypatch)
-    initial = p.read_text()
+    initial = p.read_text(encoding="utf-8")
     monkeypatch.setattr(adapter.httpx, "Client", lambda **kw: pytest.fail("HTTP must not start"))
     for target, text in [
         ("missing", initial),
@@ -303,7 +308,7 @@ def test_invalid_alias_config_never_opens_http(tmp_path, monkeypatch):
         ("lab", initial.replace("https://console.example", "http://console.example")),
         ("lab", initial + "hyperarmor_consoles: {}\n"),
     ]:
-        p.write_text(text)
+        p.write_text(text, encoding="utf-8")
         with pytest.raises((ValueError, TypeError)):
             adapter.fetch_summary(target, p)
 
@@ -373,13 +378,14 @@ def test_invalid_config_actual_cli_mcp_no_http(tmp_path, monkeypatch):
     from vmware_monitor.mcp_server.tools_hyperarmor import get_hyperarmor_deployment_summary
 
     p = configure(tmp_path, monkeypatch)
-    p.write_text("hyperarmor_consoles: [synthetic-secret\n")
+    p.write_text("hyperarmor_consoles: [synthetic-secret\n", encoding="utf-8")
     monkeypatch.setenv("VMWARE_MONITOR_CONFIG", str(p))
     monkeypatch.setattr(adapter.httpx, "Client", lambda **kw: pytest.fail("HTTP must not start"))
     r = CliRunner().invoke(app, ["hyperarmor-summary", "--target", "lab", "--config", str(p)])
     assert r.exit_code != 0 and "synthetic-secret" not in r.output
-    result = get_hyperarmor_deployment_summary("lab")
-    assert "error" in result and "synthetic-secret" not in str(result)
+    from mcp.server.fastmcp.exceptions import ToolError
+    with pytest.raises(ToolError, match="^INVALID_CONFIGURATION$"):
+        get_hyperarmor_deployment_summary("lab")
 
 
 @pytest.mark.parametrize("case", ["missing", "collision", "empty_env", "duplicate", "bad_ipv6"])
@@ -392,7 +398,7 @@ def test_invalid_config_boundaries_no_http(tmp_path, monkeypatch, case):
 
     p = configure(tmp_path, monkeypatch)
     monkeypatch.setenv("VMWARE_MONITOR_CONFIG", str(p))
-    content = p.read_text()
+    content = p.read_text(encoding="utf-8")
     target = "missing" if case == "missing" else "lab"
     if case == "collision":
         content = content.replace("targets: []", "targets:\n  - name: lab\n    host: vc.example")
@@ -402,11 +408,13 @@ def test_invalid_config_boundaries_no_http(tmp_path, monkeypatch, case):
         content += "hyperarmor_consoles: {}\n"
     if case == "bad_ipv6":
         content = content.replace("https://console.example", '"https://[broken"')
-    p.write_text(content)
+    p.write_text(content, encoding="utf-8")
     monkeypatch.setattr(adapter.httpx, "Client", lambda **kw: pytest.fail("HTTP must not start"))
     result = CliRunner().invoke(app, ["hyperarmor-summary", "--target", target, "--config", str(p)])
     assert result.exit_code != 0 and "Traceback" not in result.output
-    assert "error" in get_hyperarmor_deployment_summary(target)
+    from mcp.server.fastmcp.exceptions import ToolError
+    with pytest.raises(ToolError, match="^INVALID_CONFIGURATION$"):
+        get_hyperarmor_deployment_summary(target)
 
 
 def test_updated_environment_deny_on_next_call(tmp_path, monkeypatch):
@@ -428,7 +436,8 @@ def test_updated_environment_deny_on_next_call(tmp_path, monkeypatch):
         "  - name: deny-next\n"
         '    operations: ["get_hyperarmor_deployment_summary"]\n'
         '    environments: ["next"]\n'
-        "    reason: denied\n"
+        "    reason: denied\n",
+        encoding="utf-8",
     )
     engine = PolicyEngine(rules_path=rules)
     monkeypatch.setattr(guard_module, "get_policy_engine", lambda: engine)
@@ -439,7 +448,7 @@ def test_updated_environment_deny_on_next_call(tmp_path, monkeypatch):
         result = original(*args, **kwargs)
         if first[0]:
             first[0] = False
-            p.write_text(p.read_text().replace("environment: lab", "environment: next"))
+            p.write_text(p.read_text(encoding="utf-8").replace("environment: lab", "environment: next"), encoding="utf-8")
         return result
 
     monkeypatch.setattr(engine, "check_allowed", mutate)

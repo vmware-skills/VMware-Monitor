@@ -153,8 +153,9 @@ def test_mcp_bind_failure_returns_fixed_configuration_code(tmp_path, monkeypatch
 
     p = _config(tmp_path)
     monkeypatch.setenv("VMWARE_MONITOR_CONFIG", str(p))
-    result = tools_hyperarmor.get_hyperarmor_deployment_summary("missing")
-    assert result == {"error": "INVALID_CONFIGURATION"}
+    from mcp.server.fastmcp.exceptions import ToolError
+    with pytest.raises(ToolError, match="^INVALID_CONFIGURATION$"):
+        tools_hyperarmor.get_hyperarmor_deployment_summary("missing")
 
 
 @pytest.mark.unit
@@ -171,3 +172,32 @@ def test_summary_error_is_a_fixed_code_not_raw_text():
     assert isinstance(error, ValueError)
     assert error.code == "AUTHORIZATION_DENIED"
     assert str(error) == "AUTHORIZATION_DENIED"
+
+
+@pytest.mark.unit
+def test_unconfigured_console_is_a_native_mcp_error_frame(tmp_path):
+    import os
+    import subprocess
+    import sys
+    import textwrap
+
+    code = textwrap.dedent("""
+        import asyncio, os, sys
+        from mcp import ClientSession, StdioServerParameters
+        from mcp.client.stdio import stdio_client
+        async def probe():
+            params = StdioServerParameters(command=sys.executable,
+                args=['-c', 'from vmware_monitor.mcp_server.server import main; main()'], env=dict(os.environ))
+            async with stdio_client(params) as (r, w):
+                async with ClientSession(r, w) as session:
+                    await session.initialize()
+                    result = await session.call_tool('get_hyperarmor_deployment_summary', {'target': 'missing'})
+                    assert result.isError, 'configuration refusal was a success frame'
+                    assert 'INVALID_CONFIGURATION' in str(result.content)
+        asyncio.run(probe())
+    """)
+    env = dict(os.environ, HOME=str(tmp_path), USERPROFILE=str(tmp_path),
+               OPS_HOME=str(tmp_path), VMWARE_MONITOR_CONFIG=str(tmp_path / 'absent.yaml'))
+    result = subprocess.run([sys.executable, '-c', code], env=env,
+                            capture_output=True, text=True, timeout=30)
+    assert result.returncode == 0, result.stderr
