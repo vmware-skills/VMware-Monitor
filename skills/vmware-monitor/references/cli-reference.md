@@ -160,9 +160,9 @@ vmware-monitor migration candidates [--scope ...] [--scope-value <v>] \
   [--name <substr>] [--readiness blocked|unmeasured|ready] [--limit <n>] [--target <name>]
 ```
 
-- `migration assess`: Summary of per-VM readiness (blocked / unmeasured / ready), blocker and attention counts, advisory waves, coverage gaps and method notes. `--details` adds per-VM rows and paginated dependency findings. It never executes a migration.
-- `migration candidates`: Paginated VM rows ordered blocked → unmeasured → ready. `ready` means every required field was read and no blocker was found; it is not a target-platform compatibility guarantee.
-- `--destination <dir>` writes a self-contained HTML report plus CSV files (VM, blocker, dependency, wave, coverage-gap) to that host directory. Over a network MCP transport the path must be inside `VMWARE_MCP_FILE_ROOT`; configuration directories are refused. No file is written by default.
+- `migration assess`: Summary of per-VM readiness (blocked / unmeasured / ready), blocker and attention counts, advisory waves, coverage gaps and method notes. `--details` adds per-VM rows and top-N dependency findings (raise `--limit` to see more). It never executes a migration.
+- `migration candidates`: Top-N VM rows ordered blocked → unmeasured → ready. The envelope's `truncated`/`total`/`hint` say when rows were cut: raise `--limit` or narrow with `--name`/`--readiness`/`--scope`. There is no offset paging. `ready` means every required field was read and no blocker was found; it is not a target-platform compatibility guarantee.
+- `--destination <dir>` writes a self-contained HTML report plus CSV files (VM, blocker, dependency, wave, coverage-gap) to that host directory. Over a network MCP transport the path must be inside `VMWARE_MCP_FILE_ROOT`; configuration directories are refused. No file is written by default. Read-only refers to vSphere: this local file write is an explicit opt-in side effect and no vSphere object is modified.
 - An unknown cluster/folder/vApp value is a teaching error, never an empty result. Tag-based scope is not implemented in this version. Full semantics: [`migration-assessment.md`](migration-assessment.md).
 
 ## Scanning & Daemon

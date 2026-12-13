@@ -100,6 +100,49 @@ def _rule_members(rule) -> list:
     return list(getattr(rule, "vm", None) or [])
 
 
+def _entry_members(entry: dict) -> list:
+    """Members for a rule entry, preferring members resolved by the collector.
+
+    ``vim.cluster.VmHostRuleInfo`` has no ``vm`` attribute; its members are the
+    VMs of the VmGroup named by ``vmGroupName``. The collector resolves that
+    group and stores the result on the entry.
+    """
+    if "members" in entry:
+        return list(entry.get("members") or [])
+    return _rule_members(entry.get("rule"))
+
+
+def _vm_groups(config) -> dict[str, list]:
+    """Map VmGroup names to member refs from the runtime ConfigInfoEx.
+
+    ``configurationEx`` is declared as ``vim.ComputeResource.ConfigInfo``, so
+    only the runtime object (``vim.cluster.ConfigInfoEx``) carries ``group``.
+    """
+    groups: dict[str, list] = {}
+    for group in getattr(config, "group", None) or []:
+        if isinstance(group, vim.cluster.VmGroup):
+            name = getattr(group, "name", "") or ""
+            groups[name] = list(getattr(group, "vm", None) or [])
+    return groups
+
+
+def _rule_entry(cluster: str, rule, vm_groups: dict[str, list]) -> dict:
+    """Build one rule entry, resolving VM-host rule members through its group.
+
+    A rule whose VM group cannot be resolved keeps ``members_unresolved`` so
+    ``build_rule_groups`` can report a gap; dropping it silently would make a
+    dependency look absent when it is only unknown.
+    """
+    entry = {"cluster": cluster, "rule": rule}
+    if isinstance(rule, vim.cluster.VmHostRuleInfo):
+        group_name = getattr(rule, "vmGroupName", None)
+        if group_name and group_name in vm_groups:
+            entry["members"] = vm_groups[group_name]
+        else:
+            entry["members_unresolved"] = True
+    return entry
+
+
 def _rule_kind(rule) -> str | None:
     if isinstance(rule, vim.cluster.AffinityRuleSpec):
         return "drs_affinity"
@@ -127,7 +170,18 @@ def build_rule_groups(vms: Iterable[VmFacts], rules: Iterable[dict]) -> RuleGrou
         cluster = entry.get("cluster") or ""
         rule = entry.get("rule")
         kind = _rule_kind(rule)
-        members_in = [str(getattr(ref, "_moId", "") or "") for ref in _rule_members(rule)]
+        if entry.get("members_unresolved"):
+            gaps.append(
+                CoverageGap(
+                    "drs_rule_members_unresolved",
+                    f"DRS rule {getattr(rule, 'name', '<unnamed>')!r} on "
+                    f"{cluster or 'an unnamed cluster'} references a VM group that could "
+                    "not be resolved; its VM membership is unknown, not empty.",
+                    None,
+                )
+            )
+            continue
+        members_in = [str(getattr(ref, "_moId", "") or "") for ref in _entry_members(entry)]
         members_in = [m for m in members_in if m in scoped]
         if not members_in:
             continue
@@ -147,7 +201,7 @@ def build_rule_groups(vms: Iterable[VmFacts], rules: Iterable[dict]) -> RuleGrou
 
         enabled = getattr(rule, "enabled", None)
         applied = True if enabled is True else False if enabled is False else None
-        all_members = [str(getattr(ref, "_moId", "") or "") for ref in _rule_members(rule)]
+        all_members = [str(getattr(ref, "_moId", "") or "") for ref in _entry_members(entry)]
         outside = [m for m in all_members if m not in scoped]
         if outside:
             gaps.append(
@@ -208,7 +262,12 @@ def collect_dependency_groups(si: ServiceInstance, vms: Iterable[VmFacts]) -> De
     unmeasured: list[str] = []
 
     try:
-        clusters = _collect(si, [vim.ClusterComputeResource], ["name", "configurationEx.rule"])
+        # Request the whole property. ``configurationEx`` is declared as
+        # ``vim.ComputeResource.ConfigInfo``; ``rule``/``group`` exist only on
+        # the runtime ``vim.cluster.ConfigInfoEx``. A subpath request such as
+        # ``configurationEx.rule`` is rejected by real vCenter 8.0.3 with
+        # ``vmodl.query.InvalidProperty``.
+        clusters = _collect(si, [vim.ClusterComputeResource], ["name", "configurationEx"])
     except Exception as exc:
         gaps.append(
             CoverageGap(
@@ -224,9 +283,13 @@ def collect_dependency_groups(si: ServiceInstance, vms: Iterable[VmFacts]) -> De
     rules = []
     for _cluster, props in clusters:
         cluster = props.get("name") or ""
-        rule_list = props.get("configurationEx.rule")
-        if rule_list is None:
-            affected = [vm.moid for vm in facts if not cluster or not vm.cluster or vm.cluster == cluster]
+        config = props.get("configurationEx")
+        if config is None:
+            affected = [
+                vm.moid
+                for vm in facts
+                if not cluster or not vm.cluster or vm.cluster == cluster
+            ]
             if affected:
                 gaps.append(CoverageGap(
                     "drs_rules_unreadable",
@@ -235,7 +298,13 @@ def collect_dependency_groups(si: ServiceInstance, vms: Iterable[VmFacts]) -> De
                 ))
                 unmeasured.extend(affected)
             continue
-        rules.extend({"cluster": cluster, "rule": rule} for rule in rule_list)
+        # The whole object was read: an absent ``rule`` means no rules (a
+        # checked zero), not an unread property.
+        vm_groups = _vm_groups(config)
+        rules.extend(
+            _rule_entry(cluster, rule, vm_groups)
+            for rule in (getattr(config, "rule", None) or [])
+        )
     rule_groups = build_rule_groups(facts, rules)
     groups.extend(rule_groups)
     gaps.extend(rule_groups.gaps)

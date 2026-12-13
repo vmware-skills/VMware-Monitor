@@ -60,16 +60,18 @@ def get_migration_assessment(
     Gotchas: scope is one of all|cluster|folder|vapp; cluster/folder/vapp require
     scope_value and an unknown value is a teaching error, never a zero-VM answer.
     A VM is ready only when every required field was read and no blocker was
-    found. When destination is set, an offline HTML + CSV report is written to
-    that host directory; over a network transport it must be inside
+    found. Read-only applies to vSphere: this tool never modifies or migrates
+    anything there. When destination is set, it deliberately writes local
+    offline HTML + CSV report files to that host directory (an explicit optional
+    side effect); over a network transport the directory must be inside
     VMWARE_MCP_FILE_ROOT, and the server's configuration directories are always
-    refused. Read-only.
+    refused. The default writes no file.
 
     Args:
         target: vCenter/ESXi target from config (default if omitted).
         scope: all | cluster | folder | vapp (default all).
         scope_value: cluster name, folder path (e.g. /Colocation), or vApp name/MoID.
-        include_details: Add paginated VM, blocker and dependency envelopes.
+        include_details: Add top-N VM, blocker and dependency envelopes (raise limit to see more).
         limit: Max rows per detailed envelope (default 50; ignored without details).
         wave_limit: Max waves returned (default 10).
         max_vms_per_wave: Advisory maximum per wave (default 25).
@@ -105,21 +107,24 @@ def list_migration_candidates(
     readiness: Optional[str] = None,
     limit: int = 50,
 ) -> dict:
-    """[READ] Paginated per-VM migration readiness rows (blocked / unmeasured / ready).
+    """[READ] Top-N per-VM migration readiness rows (blocked / unmeasured / ready).
 
-    When to use: to page through VMs without pulling the full assessment detail,
-    or to filter to the VMs that still need work (readiness=blocked) or evidence
-    (readiness=unmeasured). Use get_migration_assessment for the summary, wave
-    table and coverage gaps.
+    When to use: to focus on the worst VMs without pulling the full assessment
+    detail, or to filter to the VMs that still need work (readiness=blocked) or
+    evidence (readiness=unmeasured). Use get_migration_assessment for the
+    summary, wave table and coverage gaps.
 
     Returns the family list envelope {items, returned, limit, total, truncated,
     hint} plus target, scope and readiness counts. Rows are ordered blocked,
     then unmeasured, then ready; each row names blocker kinds, attention kinds,
     unmeasured fields and usage gaps.
 
+    This is a top-N page, not offset paging. If truncated is true, raise limit
+    or narrow with name_filter/readiness/scope to see the rest.
+
     Gotchas: ready means "readable and no blocker found", not a target-platform
     guarantee. A VM with any unread required field is unmeasured, never ready.
-    Read-only.
+    Read-only against vSphere.
 
     Args:
         target: vCenter/ESXi target from config (default if omitted).
@@ -127,7 +132,7 @@ def list_migration_candidates(
         scope_value: cluster name, folder path, or vApp name/MoID.
         name_filter: Case-insensitive substring of the VM name.
         readiness: blocked | unmeasured | ready (None = all).
-        limit: Max rows to return (default 50).
+        limit: Max rows to return (default 50; raise it or filter for the rest).
     """
     from vmware_monitor.ops.migration_assessment import (
         list_migration_candidates as _list,

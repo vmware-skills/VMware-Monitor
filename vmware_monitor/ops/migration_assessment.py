@@ -225,7 +225,6 @@ def _build(
         "attention_counts": blocker_report.attention_counts,
         "dependency_groups": len(dependencies.groups),
         "wave_count": len(plan.waves),
-        "waves": len(plan.waves),
         "coverage_gaps": len(gaps),
     }
 
