@@ -118,7 +118,16 @@ def patch_compliance(
         f"  ·  hosts: {result.get('hosts_total', '?')}"
         f"  ·  non-compliant: {result.get('non_compliant_hosts', '?')}"
     )
-    console.print(f"[dim]{result['note']}[/]")
+    # ``note`` is optional: get_patch_compliance stopped returning it in v1.10.0,
+    # so reading it unconditionally turned a successful read into "Missing config
+    # key or password env var" (live 8.0.3, 2026-12-12). ``reason`` carries the
+    # zero-host explanation and must reach the user too.
+    note = result.get("note")
+    if note:
+        console.print(f"[dim]{note}[/]")
+    reason = result.get("reason")
+    if reason:
+        console.print(f"[yellow]{reason}[/]")
 
 
 @patch_app.command("last-apply")
@@ -142,7 +151,9 @@ def patch_last_apply(
         f"[bold]Cluster {result['cluster']}[/] — last apply: {result['status']}"
         f"  ·  ended: {result.get('end_time') or 'n/a'}"
     )
-    console.print(f"[dim]{result['note']}[/]")
+    note = result.get("note")
+    if note:
+        console.print(f"[dim]{note}[/]")
 
 
 # ─── deployment size (REST, 9.1-new) ─────────────────────────────────────────

@@ -24,6 +24,7 @@ import typer
 from typer.testing import CliRunner
 
 from vmware_monitor.cli import _cli_errors, app
+from vmware_monitor.config import UnknownTargetError
 
 runner = CliRunner()
 
@@ -46,7 +47,16 @@ def test_cli_missing_config_no_traceback():
     ("exc", "expected_fragment"),
     [
         (FileNotFoundError("/x/config.yaml"), "Config file missing"),
-        (KeyError("VMWARE_PROD_PASSWORD"), "Missing config key or password"),
+        # A bare KeyError is an unexpected result shape, not a config problem
+        # (2026-12-12: `patch compliance` read a `note` key that no longer
+        # existed and was told to check config.yaml).
+        (KeyError("note"), "Unexpected missing key"),
+        (
+            UnknownTargetError(
+                "Target 'nope' not found. Available: home-vcenter"
+            ),
+            "Target 'nope' not found",
+        ),
         (ConnectionError("refused"), "Connection failed"),
         (OSError("[Errno 8] nodename nor servname provided"), "Connection failed"),
     ],

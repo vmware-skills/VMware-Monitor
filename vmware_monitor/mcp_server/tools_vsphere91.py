@@ -77,10 +77,14 @@ def get_cluster_patch_compliance(
     image/baseline before or after a patch cycle. Complements get_host_memory_tiering
     (that is per-host hardware; this is per-cluster lifecycle state).
 
-    What it returns: {available, cluster, status, hosts_total, non_compliant_hosts,
-    scan_time, note, fields}. ``available: False`` means vCenter answered 503 — it is
-    likely mid-patch (vSphere has no maintenance-ETA endpoint; retry shortly), not an
-    error. Endpoint and field parse verified against a live VCF 9.1 vCenter (see ``note``).
+    What it returns: {available, cluster, status, hosts_total, compliant_hosts,
+    non_compliant_hosts, unavailable_hosts, incompatible_hosts,
+    unknown_status_hosts, scan_time, fields}. There is no ``note`` field — treat
+    it as optional if it ever appears. ``hosts_total == 0`` means nothing was
+    evaluated: ``status`` is ``unknown`` and ``reason`` says why, never
+    ``COMPLIANT``. ``available: False`` means vCenter answered 503 — it is likely
+    mid-patch (vSphere has no maintenance-ETA endpoint; retry shortly), not an
+    error. Endpoint and field parse verified against a live VCF 9.1 vCenter.
 
     Gotchas: ``cluster`` must be the cluster MoID (e.g. domain-c123), which the REST
     API requires — get it from list_all_clusters, not the display name. Read-only:
