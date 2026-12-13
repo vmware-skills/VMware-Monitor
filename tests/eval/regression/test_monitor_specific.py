@@ -106,7 +106,10 @@ def test_mcp_exposes_snapshot_listing() -> None:
         # declarative dependencies, advisory waves; never executes a migration.
         "get_migration_assessment",
         "list_migration_candidates",
+        # Optional read-only HyperArmor Console summary over one fixed route
+        # (SP-4); never contacts vSphere and is not directory-verified.
+        "get_hyperarmor_deployment_summary",
     }
     missing = expected_new - tools
     assert not missing, f"observability tools missing from MCP: {sorted(missing)}"
-    assert len(tools) == 35, f"expected 35 MCP tools, got {len(tools)}: {sorted(tools)}"
+    assert len(tools) == 36, f"expected 36 MCP tools, got {len(tools)}: {sorted(tools)}"

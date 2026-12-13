@@ -59,6 +59,7 @@ class TestInstructionsNameTheTargets:
         assert "home-esxi (esxi, 192.0.2.15)" in text
         assert "home-vcenter (vcenter, 192.0.2.16, default)" in text
         assert "ask the user" in text
+        assert "hyperarmor_consoles" in text
 
     def test_a_broken_config_still_yields_instructions(self, monkeypatch):
         def boom():

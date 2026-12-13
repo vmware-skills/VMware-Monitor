@@ -35,6 +35,12 @@ def _connection_config():
 
 def _target_name(target: str | None) -> str:
     """The target the connection layer would use for ``target`` (or the default)."""
+    if target:
+        from vmware_monitor.ops.hyperarmor import bound_console
+
+        bound = bound_console()
+        if bound is not None and bound["target"] == target:
+            return target
     config = _connection_config()
     return (config.get_target(target) if target else config.default_target).name
 

@@ -49,6 +49,16 @@ targets:
     # ESXi hosts typically ship with self-signed certs — uncomment if needed:
     # verify_ssl: false
 
+# Optional HyperArmor Consoles (read-only deployment summary).
+# These are NOT vSphere targets: the alias must not match a name under targets:.
+# The tool calls exactly one fixed route, GET /api/v1/deployment/summary.
+# hyperarmor_consoles:
+#   lab-console:
+#     url: https://hyperarmor.example     # https only; no path/query/fragment/credentials
+#     ca_file: /path/to/hyperarmor-ca.pem # existing PEM; TLS verification stays on
+#     token_env: HYPERARMOR_LAB_TOKEN     # env var holding the bearer token
+#     environment: lab                    # policy label for this alias
+
 # Scanner daemon settings
 scanner:
   enabled: true

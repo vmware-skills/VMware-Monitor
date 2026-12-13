@@ -59,7 +59,9 @@ It does write to the local machine — by default under your home directory:
 Outbound traffic beyond vCenter/ESXi: the daemon posts to your Slack/Discord
 webhook, only if you configured one and a scan finds an issue it sends — any
 critical issue, or an alarm/event warning (host-log warnings and `info` rows
-are never sent).
+are never sent). If you configure `hyperarmor_consoles`, the optional HyperArmor
+summary tool makes one HTTPS request to that Console's fixed
+`/api/v1/deployment/summary` route; it never contacts vCenter or ESXi.
 
 ## Configuration
 
@@ -129,6 +131,44 @@ configured returns an error listing the configured names instead. A
 falling back to the first entry is how a standalone ESXi host once answered a
 question about vCenter.
 
+### Optional HyperArmor Console (read-only)
+
+`get_hyperarmor_deployment_summary` reads a stored deployment summary from one
+explicitly named HyperArmor Console. It is independent of the vSphere targets:
+it does not log in to vCenter or ESXi, and it accepts only one fixed route,
+`GET /api/v1/deployment/summary`.
+
+```yaml
+hyperarmor_consoles:
+  lab-console:                        # the --target / MCP target value
+    url: https://hyperarmor.example    # https only; no path, query, fragment or credentials
+    ca_file: /path/to/hyperarmor-ca.pem
+    token_env: HYPERARMOR_LAB_TOKEN    # env var holding the bearer token
+    environment: lab                   # policy environment for this alias
+```
+
+- The alias must not match a `targets:` name (case-insensitive). A collision is
+  rejected before any request, so a console alias can never answer as a vCenter.
+- `ca_file` must be an existing PEM file. TLS verification stays enabled, and the
+  client ignores ambient proxy settings (`trust_env=False`) and refuses redirects.
+- The bearer token is read at call time from the named environment variable. An
+  empty value, or one containing CR/LF, is rejected. Keep the token out of
+  `config.yaml`; use a 0600 `.env` or your secret manager.
+- `environment` is the policy label for this alias. The alias is bound for the
+  duration of the call, so policy and the config resolver agree even if
+  `config.yaml` changes mid-call.
+- Results are counts only. Per-console row names (`rows`) are dropped; the
+  response is `{source, observedAt, summaryAgeSeconds, summaryFreshness: "unknown",
+  summary}`.
+- Errors are fixed codes, never upstream text: `AUTHORIZATION_DENIED`,
+  `SERVICE_ERROR`, `INVALID_RESPONSE`, `RESPONSE_TOO_LARGE`, `TIMEOUT`, and
+  `INVALID_CONFIGURATION` for a bad alias or config.
+- The response body is capped at 1 MiB.
+- **Verification limit**: this adapter has not been run against a real HyperArmor
+  Console. Linux hosts, the stdio MCP transport, a real CA chain, and real
+  Console responses are untested; treat a result as a local integration check,
+  not production validation.
+
 ## Development Install
 
 ```bash
@@ -178,7 +218,7 @@ For Claude Code / Cursor users who prefer structured tool calls, add to `~/.clau
 > PyPI on each launch and breaks behind corporate TLS proxies. The legacy
 > `vmware-monitor-mcp` entry point is also kept for backward compatibility.
 
-MCP exposes 35 read-only tools:
+MCP exposes 36 read-only tools:
 
 | Group | Tools |
 |---|---|
@@ -192,9 +232,11 @@ MCP exposes 35 read-only tools:
 | Backups | `get_vm_backup_snapshot_history` |
 | Migration assessment | `get_migration_assessment`, `list_migration_candidates` |
 | Account access | `get_access_info` |
+| HyperArmor (optional) | `get_hyperarmor_deployment_summary` |
 
 All accept an optional `target` parameter except `get_cross_vcenter_attention`, which
-sweeps every configured target by design.
+sweeps every configured target by design, and `get_hyperarmor_deployment_summary`,
+which requires an explicit `hyperarmor_consoles` alias.
 
 List-style tools take `limit` (default 50) to keep large inventories from flooding
 context; `list_virtual_machines` additionally supports `sort_by`, `power_state`,
@@ -322,7 +364,7 @@ nothing in the skill can stop the same credentials being used another way.
 
 ### MCP Server — Local Agent Compatibility
 
-The MCP server works with any MCP-compatible agent via stdio transport. All 35 tools are **read-only** toward vSphere. Config templates in `examples/mcp-configs/`:
+The MCP server works with any MCP-compatible agent via stdio transport. All 36 tools are **read-only**: 35 are vSphere reads, and one reads a fixed HyperArmor Console route without contacting vSphere. Config templates in `examples/mcp-configs/`:
 
 | Agent | Local Models | Config Template |
 |-------|:----------:|-----------------|

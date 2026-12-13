@@ -19,7 +19,7 @@ Community-maintained open-source project; not an official VMware or Broadcom pro
 
 Runs locally over stdio by default; configure required targets and credentials on your own machine.
 
-**Read-only** VMware vCenter/ESXi monitoring — 35 tools. No destructive operations exist in this codebase, and a test enforces that.
+**Read-only** VMware vCenter/ESXi monitoring — 36 tools. No destructive operations exist in this codebase, and a test enforces that.
 
 > **Why a separate repository?** VMware Monitor is fully independent from [VMware-AIops](https://github.com/vmware-skills/VMware-AIops). No power off, delete, create, reconfigure, snapshot-create/revert/delete, clone, or migrate functions exist in this codebase — not a prompt constraint, an absence.
 >
@@ -829,7 +829,7 @@ against both the old and the new name, so one file serves both.
 
 #### MCP Server Integrations
 
-The vmware-monitor MCP server works with **any MCP-compatible agent or tool**. Ready-to-use configuration templates are in [`examples/mcp-configs/`](../../../examples/mcp-configs). All 35 tools are **read-only**, enforced by the allowlist gate described above.
+The vmware-monitor MCP server works with **any MCP-compatible agent or tool**. Ready-to-use configuration templates are in [`examples/mcp-configs/`](../../../examples/mcp-configs). All 36 tools are **read-only**. The 35 vSphere tools are enforced by the allowlist gate described above; the HyperArmor summary tool uses one fixed HTTPS route and makes no vSphere call.
 
 | Agent / Tool | Local Model Support | Config Template | Integration Guide |
 |-------------|:-------------------:|-----------------|-------------------|

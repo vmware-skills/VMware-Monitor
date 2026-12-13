@@ -24,6 +24,7 @@ Synthetic-data GIF; video includes redacted historical screenshots. [Download th
 - Correlate VM, host, datastore and event observations.
 - Keep unreadable objects and missing evidence visible.
 - Assess pre-migration readiness, declarative dependencies and advisory waves without executing a migration.
+- Read a stored HyperArmor deployment summary from one configured Console over a fixed read-only route, without contacting vSphere (not validated against a real Console in this repository).
 
 <a id="readme-quick-start"></a>
 
@@ -52,7 +53,7 @@ Choose a model with the [shared model-fit workflow](https://github.com/vmware-sk
 
 ## Know the boundaries
 
-No VMware infrastructure mutation tools. Local configuration, audit logs and reports still write files; optional daemon and webhook behavior is documented separately.
+No VMware infrastructure mutation tools. Local configuration, audit logs and reports still write files; optional daemon and webhook behavior is documented separately. The optional HyperArmor Console summary makes one fixed HTTPS request and never calls vCenter or ESXi.
 
 <a id="readme-mcp-configuration"></a> <a id="readme-troubleshooting"></a> <a id="readme-reference"></a>
 
@@ -79,7 +80,7 @@ Unreleased local candidate, not a runtime or complete vulnerability-coverage res
 
 Harden's additive `security_posture` separates exposure, mitigation, patch and baseline. `list_violations` accepts summary/standard/full depth; every projection retains states, dates, source health and gaps. CLI JSON/text/CSV carry catalog limitations; existing historical evidence is preserved. Production report readers do not supply verified control/process evidence, so mitigation/patch remain unknown. Only explicitly verified internal evidence may classify an independent fact; task success, configured mode, a build string or baseline pass never establishes a running fix.
 
-Monitor reuses existing compliance/last-apply reads and bounded nested base_image/components. Its additive patch_evidence is unknown because these contracts do not prove active-process completion. No new endpoint, refresh/check, HyperArmor adapter or write path is enabled. An applied-but-old-process condition is pending only with explicit applied and residual-process/restart evidence; otherwise unknown.
+Monitor reuses existing compliance/last-apply reads and bounded nested base_image/components. Its additive patch_evidence is unknown because these contracts do not prove active-process completion. No new vSphere endpoint, refresh/check or write path is enabled. The separate HyperArmor deployment-summary adapter (SP-4) is present in this repository build; it calls one fixed Console route and has not been validated against a real Console. An applied-but-old-process condition is pending only with explicit applied and residual-process/restart evidence; otherwise unknown.
 
 Unreadable enrichment cache or a recorded failed enrichment update keeps prior catalog/cache data and exposes failure health. A failed update records only local non-secret status; it does not replace the old cache or perform another request. No automatic VMSA publishing pipeline is provided. Real host/permissions/data flow/LivePatch validation remains NOT_TESTED; offline tests are separate evidence. No installation, credentials, backend/model call, patch/reboot, push or release is authorized by this candidate.
 

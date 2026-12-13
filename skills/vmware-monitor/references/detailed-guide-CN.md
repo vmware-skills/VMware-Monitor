@@ -19,7 +19,7 @@
 
 默认通过本地 Stdio 运行；请在本机配置所需目标和凭据。
 
-**只读** VMware vCenter/ESXi 监控 — 35 个工具。代码库中不存在任何破坏性操作，并有一道测试守住这一点。
+**只读** VMware vCenter/ESXi 监控 — 36 个工具。代码库中不存在任何破坏性操作，并有一道测试守住这一点。
 
 > **为什么独立仓库？** VMware Monitor 完全独立于 [VMware-AIops](https://github.com/vmware-skills/VMware-AIops)。代码库中不存在关机、删除、创建、调整配置、快照创建/恢复/删除、克隆、迁移等函数——不是提示词约束，是这些代码根本不存在。
 >
@@ -562,7 +562,7 @@ vmware-policy ≥ 1.18 下仍然生效（`vmware-audit policy` 会列出因改�
 
 #### MCP Server 集成（本地 Agent）
 
-vmware-monitor MCP Server 可接入**任何 MCP 兼容的 Agent 或工具**。配置模板见 [`examples/mcp-configs/`](../../../examples/mcp-configs)。所有 35 个工具均为**只读**，由上述白名单闸门守住。
+vmware-monitor MCP Server 可接入**任何 MCP 兼容的 Agent 或工具**。配置模板见 [`examples/mcp-configs/`](../../../examples/mcp-configs)。所有 36 个工具均为**只读**。35 个 vSphere 工具由上述白名单闸门守住；HyperArmor 摘要工具只访问一个固定 HTTPS 路由，不调用 vSphere。
 
 | Agent / 工具 | 本地模型支持 | 配置模板 | 集成指南 |
 |-------------|:----------:|---------|---------|
