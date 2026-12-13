@@ -199,5 +199,5 @@ def test_unconfigured_console_is_a_native_mcp_error_frame(tmp_path):
     env = dict(os.environ, HOME=str(tmp_path), USERPROFILE=str(tmp_path),
                OPS_HOME=str(tmp_path), VMWARE_MONITOR_CONFIG=str(tmp_path / 'absent.yaml'))
     result = subprocess.run([sys.executable, '-c', code], env=env,
-                            capture_output=True, text=True, timeout=30)
+                            capture_output=True, text=True, encoding="utf-8", timeout=30)
     assert result.returncode == 0, result.stderr

@@ -2,6 +2,8 @@
 
 Add migration assessment and read-only HyperArmor summaries; preserve explicit snapshot read failures as unmeasured and treat zero-host patch compliance as unknown.
 
+Requires vmware-policy>=1.26.0 so installation uses the validated shared contracts.
+
 Validation details and remaining device/SDK limits are retained in the following entries. Local synthetic checks do not establish new live backend compatibility.
 
 ## v2.6.5 — Event, VM investigation and capacity reporting corrections
