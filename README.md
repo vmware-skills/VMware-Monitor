@@ -2,6 +2,18 @@
 
 # VMware-Monitor
 
+<!-- weekly-highlights:2026-12-07:start -->
+## This week — 7–13 December 2026
+
+Based on main and published releases at the time of this update.
+
+- Released 2.7.0: read-only migration assessment with readiness, dependencies and waves; explicit snapshot read failures remain unmeasured, and zero-host patch compliance is unknown.
+- Added a read-only HyperArmor deployment summary (36 MCP tools total). Fleet counts are context, not proof of asset protection.
+- The earlier 2.6.5 release attributes health events to objects, treats successful DRS migrations as informational, and stops warning on thin provisioning alone. Real 8.0.3 migration checks covered 14 VMs; destination compatibility and seven coverage gaps remain explicit.
+
+See [release notes](RELEASE_NOTES.md) for details.
+<!-- weekly-highlights:2026-12-07:end -->
+
 VM investigation keeps its event timeline scoped to the selected VM. Related host, cluster and datastore state and alarms remain context; investigate those objects separately for their event history.
 
 <a id="readme-overview"></a>

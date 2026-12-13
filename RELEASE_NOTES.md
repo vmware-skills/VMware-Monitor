@@ -2119,6 +2119,22 @@ This release tracks vmware-pilot v1.5.17 (new `investigate_alert` template + `re
 
 # Release Notes
 
+<!-- weekly-highlights:2026-12-07:start -->
+## This week — 7–13 December 2026
+
+Based on main and published releases at the time of this update.
+
+- Released 2.7.0: read-only migration assessment with readiness, dependencies and waves; explicit snapshot read failures remain unmeasured, and zero-host patch compliance is unknown.
+- Added a read-only HyperArmor deployment summary (36 MCP tools total). Fleet counts are context, not proof of asset protection.
+- The earlier 2.6.5 release attributes health events to objects, treats successful DRS migrations as informational, and stops warning on thin provisioning alone. Real 8.0.3 migration checks covered 14 VMs; destination compatibility and seven coverage gaps remain explicit.
+
+### 中文
+
+- 发布 2.7.0：新增只读迁移评估，提供就绪状态、依赖与波次；快照读取失败保留为未测量，零主机集群的补丁合规保留为未知。
+- 新增只读 HyperArmor 部署摘要，MCP 工具共 36 个。机群计数仅为上下文，不证明资产已受保护。
+- 本周较早发布的 2.6.5 为健康事件补充对象，将成功 DRS 迁移归为信息级，不再仅因精简置备超配而告警。8.0.3 真机迁移检查覆盖 14 台 VM，目标平台兼容性和七项覆盖缺口仍单列。
+<!-- weekly-highlights:2026-12-07:end -->
+
 ## v1.4.5 — 2026-04-03
 
 - **Security**: bump pygments 2.19.2 → 2.20.0 (fix ReDoS CVE in GUID matching regex)
