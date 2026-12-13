@@ -28,6 +28,20 @@ if TYPE_CHECKING:
 _PC_PAGE_SIZE = 1000
 
 
+class PropertyValues(dict):
+    """Collected values with non-sensitive paths of failed property reads.
+
+    Unset optional properties have no value and no failure path. Preserve that
+    distinction without adding synthetic keys to the public property mapping.
+    """
+
+    def __init__(self, obj_content):
+        super().__init__((p.name, p.val) for p in (obj_content.propSet or []))
+        self.missing_paths = frozenset(
+            item.path for item in (getattr(obj_content, "missingSet", None) or [])
+        )
+
+
 def _collect(
     si: ServiceInstance, obj_type: list, paths: list[str]
 ) -> list[tuple[object, dict]]:
@@ -75,7 +89,7 @@ def _collect(
         batch = pc.RetrievePropertiesEx([filter_spec], options)
         while batch is not None:
             for obj_content in batch.objects:
-                props = {p.name: p.val for p in (obj_content.propSet or [])}
+                props = PropertyValues(obj_content)
                 results.append((obj_content.obj, props))
             token = getattr(batch, "token", None)
             if not token:
@@ -136,7 +150,7 @@ def _collect_objects(
     batch = pc.RetrievePropertiesEx([filter_spec], options)
     while batch is not None:
         for obj_content in batch.objects:
-            props = {p.name: p.val for p in (obj_content.propSet or [])}
+            props = PropertyValues(obj_content)
             results.append((obj_content.obj, props))
         token = getattr(batch, "token", None)
         if not token:

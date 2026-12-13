@@ -958,3 +958,33 @@ def test_candidates_put_blocked_first_then_unmeasured_then_ready(monkeypatch):
     assert [row["readiness"] for row in result["items"]] == ["blocked", "unmeasured", "ready"]
     assert [row["moid"] for row in result["items"]] == ["vm-2", "vm-3", "vm-1"]
     assert result["counts"] == {"ready": 1, "unmeasured": 1, "blocked": 1}
+
+
+@pytest.mark.parametrize("failed", [False, True])
+def test_real_collector_keeps_snapshot_fault_distinct_from_unset(failed):
+    from types import SimpleNamespace as N
+    from vmware_monitor.ops._collect import _collect, _collect_objects
+
+    class View(vim.view.ContainerView):
+        def Destroy(self):
+            pass
+
+    vm = vim.VirtualMachine("vm-1")
+    props = _vm_props("probe", snapshot_key=False)
+    fault = vmodl.query.PropertyCollector.MissingProperty(
+        path="snapshot", fault=vmodl.fault.SystemError(reason="unreadable")
+    )
+    obj = N(obj=vm, propSet=[N(name=k, val=v) for k, v in props.items()],
+            missingSet=[fault] if failed else [])
+    content = N(rootFolder=None,
+                viewManager=N(CreateContainerView=lambda *args: View("test-view")),
+                propertyCollector=N(RetrievePropertiesEx=lambda *args: N(objects=[obj], token=None)))
+    si = N(RetrieveContent=lambda: content)
+    for rows in (_collect(si, [vim.VirtualMachine], ["snapshot"]),
+                 _collect_objects(si, [vm], vim.VirtualMachine, ["snapshot"])):
+        facts = migration_inventory.build_vm_facts(*rows[0], _ctx())
+        state = migration_blockers.evaluate_blockers([facts]).states[0]
+        assert facts.snapshot_count == (None if failed else 0)
+        assert ("snapshots" in facts.incomplete_fields) is failed
+        assert state.readiness == ("unmeasured" if failed else "ready")
+        assert "snapshot" not in rows[0][1]  # no synthetic public property keys

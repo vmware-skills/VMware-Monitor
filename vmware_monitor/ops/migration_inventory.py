@@ -281,7 +281,13 @@ def build_vm_facts(obj, props: dict, context: InventoryContext) -> VmFacts:
     # ``snapshot`` is optional; vCenter omits it when the VM has no snapshots.
     # ``_snapshot_stats(None)`` is therefore a checked zero. It returns
     # ``(None, None, None)`` only when a SnapshotInfo's root list is unreadable.
-    snap_count, snap_depth, snap_age = _snapshot_stats(props.get("snapshot"))
+    snapshot_failed = any(
+        path == "snapshot" or path.startswith("snapshot.")
+        for path in getattr(props, "missing_paths", ())
+    )
+    snap_count, snap_depth, snap_age = (
+        (None, None, None) if snapshot_failed else _snapshot_stats(props.get("snapshot"))
+    )
     if snap_count is None:
         incomplete.append("snapshots")
 
