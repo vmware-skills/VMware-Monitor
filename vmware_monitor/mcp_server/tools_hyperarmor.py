@@ -3,6 +3,7 @@
 import functools
 
 from vmware_policy import report_tool_failure, vmware_tool
+from mcp.server.fastmcp.exceptions import ToolError
 
 from vmware_monitor.mcp_server.server import _catch_tool_errors, mcp
 from vmware_monitor.ops.hyperarmor import SummaryError, bind_console, fetch_summary
@@ -22,8 +23,9 @@ def _fixed_error_codes(fn):
         try:
             return fn(*args, **kwargs)
         except SummaryError as exc:
-            report_tool_failure(exc.code)
-            return {"error": exc.code}
+            # Binding precedes the Policy call, so no audit failure sink is
+            # active yet. The SDK exception marks the native MCP frame failed.
+            raise ToolError(exc.code) from None
 
     return wrapper
 
@@ -36,9 +38,9 @@ def _fixed_error_codes(fn):
         "openWorldHint": True,
     }
 )
-@_catch_tool_errors
 @_fixed_error_codes
 @bind_console
+@_catch_tool_errors
 @vmware_tool(risk_level="low")
 def get_hyperarmor_deployment_summary(target: str) -> dict:
     """[READ] Read a stored HyperArmor deployment snapshot.

@@ -33,7 +33,7 @@ GIF 使用合成数据；视频包含脱敏的历史截图。[下载家族 AI �
 先从一个 vCenter 取得一次有用的只读结果：
 
 ```sh
-uv tool install vmware-monitor==2.6.5
+uv tool install vmware-monitor==2.7.0
 vmware-monitor init
 vmware-monitor doctor
 vmware-monitor attention
@@ -43,7 +43,7 @@ vmware-monitor attention
 
 `doctor` 通过后，确认 `attention` 为预期目标返回可读取的事实。目标不可达或权限不足表示接入受阻，不代表环境健康。[配置与排障](https://github.com/vmware-skills/VMware-Monitor/blob/main/skills/vmware-monitor/references/setup-guide.md#configuration)。
 
-执行 `init` 后可一键安装：[Claude Desktop 扩展（.mcpb）](https://github.com/vmware-skills/VMware-Monitor/releases/download/v2.6.5/vmware-monitor-2.6.5.mcpb) · [在 VS Code 中安装](https://insiders.vscode.dev/redirect/mcp/install?name=vmware-monitor&config=%7B%22type%22%3A%22stdio%22%2C%22command%22%3A%22uvx%22%2C%22args%22%3A%5B%22--from%22%2C%22vmware-monitor%3D%3D2.6.5%22%2C%22vmware-monitor-mcp%22%5D%7D)。两者运行同一个固定的 2.6.5 版本，读取 `init` 写入的配置。
+执行 `init` 后可一键安装：[Claude Desktop 扩展（.mcpb）](https://github.com/vmware-skills/VMware-Monitor/releases/download/v2.7.0/vmware-monitor-2.7.0.mcpb) · [在 VS Code 中安装](https://insiders.vscode.dev/redirect/mcp/install?name=vmware-monitor&config=%7B%22type%22%3A%22stdio%22%2C%22command%22%3A%22uvx%22%2C%22args%22%3A%5B%22--from%22%2C%22vmware-monitor%3D%3D2.7.0%22%2C%22vmware-monitor-mcp%22%5D%7D)。两者运行同一个固定的 2.7.0 版本，读取 `init` 写入的配置。
 
 Agent 宿主安装见本模块的[配置指南](https://github.com/vmware-skills/VMware-Monitor/blob/main/skills/vmware-monitor/references/setup-guide.md)，以及 [Cursor、Codex、Gemini CLI、Cline 与本地模型示例](https://github.com/vmware-skills/marketplace/blob/main/docs/agent-hosts-CN.md)。WorkBuddy 用户可在 [SkillHub](https://skillhub.cn) 搜索 `vmware-monitor` 安装技能，并按 [WorkBuddy 说明](https://github.com/vmware-skills/marketplace/blob/main/docs/agent-hosts-CN.md#workbuddy) 注册 MCP。
 
