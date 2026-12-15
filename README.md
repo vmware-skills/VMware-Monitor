@@ -97,3 +97,5 @@ Monitor reuses existing compliance/last-apply reads and bounded nested base_imag
 Unreadable enrichment cache or a recorded failed enrichment update keeps prior catalog/cache data and exposes failure health. A failed update records only local non-secret status; it does not replace the old cache or perform another request. No automatic VMSA publishing pipeline is provided. Real host/permissions/data flow/LivePatch validation remains NOT_TESTED; offline tests are separate evidence. No installation, credentials, backend/model call, patch/reboot, push or release is authorized by this candidate.
 
 Events now show the affected object. Successful DRS migrations are informational. Provisioned overcommit remains capacity context; only actual datastore usage >=90% triggers the local capacity heuristic (not a vCenter alarm). Growth rates require historical evidence and are not inferred from a snapshot.
+
+Testing: [local tests and validation boundaries](TESTING.md).

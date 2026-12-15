@@ -97,3 +97,5 @@ Monitor复用已有compliance/last-apply及有界nested base_image/components。
 坏富化cache或已记录失败更新保旧目录/cache并暴露失败健康。更新失败只记录本地非秘密状态，不覆盖旧cache或多发请求。不提供自动VMSA发布流程。真实host/权限/数据流/LivePatch仍NOT_TESTED，离线测试分列。本候选不授权安装、凭据、后端/模型、patch/reboot、push或发布。
 
 事件显示关联对象；DRS 成功迁移按信息事件处理。置备超配仅作容量参考，实际使用率 >=90% 才触发本工具容量提示（不是 vCenter 告警）。增长率需要历史数据，不从单次快照推断。
+
+测试：[本地测试与验收边界](TESTING-CN.md)。
