@@ -10,7 +10,6 @@ make test-collect # 只收集同一组回归，不执行
 
 没有 Make 时执行 Makefile 对应命令。测试使用 `uv run --no-sync`，不会隐式同步或修复依赖。
 可传 `PYTEST_ARGS="--junitxml=/绝对路径/results.xml"` 保存结果。
-AIops 另需相邻 `../VMware-Monitor`，版本必须匹配锁文件中的 editable 依赖。
 
 - 本地回归：单元、模拟组件、临时数据库、真实本地 CLI/MCP 进程；不证明真机兼容性。
 - 能力评估：合成夹具的质量观察，与回归闸门分开；不等于真实模型验收。
@@ -24,8 +23,7 @@ AIops 另需相邻 `../VMware-Monitor`，版本必须匹配锁文件中的 edita
 真机步骤按具体模块与配置指南执行，没有通用真机命令；不得猜测目标、凭据和写权限。
 缺环境只把真机层记为未运行，不替代本地测试，也不冒充 UAT 通过。对话/模型评估另行记录。
 
-每项任务记录 HEAD/diff、解释器/依赖身份、命令、起止时间、退出码、日志/JUnit、失败/跳过和未测层。
-工程自测、独立评审与独立 QA 按实际执行者署证。CI 只验证本地回归。
+CI 只验证本地回归。
 英文正本：[TESTING.md](TESTING.md)。
 
 能力评分默认写临时运行目录；设置 `VMWARE_CAPABILITY_OUTPUT=/绝对路径/scores.json` 可保留结果，不再隐式改写已跟踪基线。

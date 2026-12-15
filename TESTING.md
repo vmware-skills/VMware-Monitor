@@ -11,7 +11,6 @@ make test-collect # show the same regression selection without executing it
 Without Make: run the command in the corresponding Makefile target. Dependencies must
 already be prepared; test targets use `uv run --no-sync` and never repair the environment.
 Use `PYTEST_ARGS="--junitxml=/absolute/path/results.xml"` to save machine-readable results.
-AIops additionally needs a sibling `../VMware-Monitor` checkout matching its locked editable dependency.
 
 | Layer | What it proves | Environment |
 | --- | --- | --- |
@@ -30,9 +29,6 @@ there is no universal lab command. Do not guess credentials, targets or write pe
 No configured environment means NOT RUN for that layer, not a failed unit suite or UAT PASS.
 Conversation/model evaluation is also separate from `pytest`; local mocks do not establish it.
 
-For each task record source HEAD and diff identity, interpreter/dependency identity,
-command, start/end, exit status, JUnit/log paths, failures/skips and untested layers.
-Engineer self-tests, independent review and independent QA must retain their actual attribution.
 CI runs the local regression contract; it does not certify lab/UAT. See [中文说明](TESTING-CN.md).
 
 Capability output defaults to a temporary run directory. Set `VMWARE_CAPABILITY_OUTPUT=/absolute/path/scores.json` to retain it. Tracked baseline scores are never implicitly rewritten.
