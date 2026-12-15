@@ -6,6 +6,11 @@ Requires vmware-policy>=1.26.0 so installation uses the validated shared contrac
 
 Validation details and remaining device/SDK limits are retained in the following entries. Local synthetic checks do not establish new live backend compatibility.
 
+## Unreleased
+
+- Prepare the bounded session-cleanup worker before stop signals are installed; a stop while the main thread holds Python's thread registry lock still runs atexit callbacks. Keep the existing 5-second cleanup deadline and add a deterministic lock-held regression.
+- 提前准备会话清理线程，避免停止信号打断线程登记临界区时无法运行退出回调；保持原 5 秒清理期限，并补充确定性回归。
+
 ## v2.6.5 — Event, VM investigation and capacity reporting corrections
 
 Show event objects with safe terminal formatting and fallback names; classify successful DRS migrations as informational. Report thin-provisioned capacity as context while flagging high actual utilization separately from vCenter alarms.
