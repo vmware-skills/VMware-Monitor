@@ -21,3 +21,5 @@ skills-lock.json
 .mcpregistry_*
 mcp-publisher
 .DS_Store
+
+/local-tests.xml
