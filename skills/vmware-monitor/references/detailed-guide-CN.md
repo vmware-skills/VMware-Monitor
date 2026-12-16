@@ -613,3 +613,5 @@ VMware-Monitor/
 ## 许可证
 
 MIT
+
+[调查时间与来源契约](investigation-evidence-CN.md).

@@ -39,6 +39,9 @@ def register_tools(mcp, runtime):
         ``items`` with ``truncated`` False means there genuinely are no active alarms —
         never report "no data" otherwise.
 
+        This is current active state, not historical alarm coverage. An empty
+        list cannot establish that a past window had no alarms or resolved alerts.
+
         Use this for the raw alarm list; prefer get_cluster_health_summary when you want
         alarms folded into a whole-cluster verdict. Then drill into the flagged
         object with investigate_vm or investigate_host.
