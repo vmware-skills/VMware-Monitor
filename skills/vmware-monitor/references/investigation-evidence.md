@@ -33,3 +33,24 @@ as the earlier source call time. Older evidence has null origin/recorded_at.
 an inferred product name. Preserve the raw response and source-call range in
 the investigation handoff; time and attribution statements remain claims until
 checked against that record.
+
+## Retained alerts and host source availability
+
+Aria `list_alerts` reports `coverage.collection_scope=retained_alert_records`.
+`active_only=false` removes the active-only selection; it does not query a
+complete historical start/cancel event stream. `total`, `returned`, `truncated`
+and `next_offset` describe pagination of the returned collection only. Its
+retention window, historical completeness and cancellation-event completeness
+remain unknown. A completed page walk or an empty result cannot close those
+gaps. State only what the returned records show for the selected interval;
+full historical coverage remains unknown, including when the one returned
+record began before the interval. Start/update timestamps alone do not prove
+that no cancellation occurred in the interval.
+
+A tool missing from this host's exposed surface means it is unavailable to
+this run, not that its product is absent from the environment. For example,
+write “Log Insight is not connected to this run host; its log evidence is
+unavailable here”, not “there is no Log Insight”. If configuration or inventory
+establishes that the product exists, preserve that fact alongside the host
+access gap. With no deployment evidence, deployment is unknown. Do not infer
+installation, licensing, health or historical absence from a missing tool.

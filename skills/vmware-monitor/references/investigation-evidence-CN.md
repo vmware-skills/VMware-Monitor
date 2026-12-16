@@ -22,3 +22,17 @@ Debug 用本地提交时钟记录 `recorded_at`。`fetched_at_basis=caller_repor
 `submission_time_fallback`，不写成此前源调用的时间。旧证据的来源和 recorded_at 为
 null。`time_source` 写实际提供数据时间戳的时钟，不按产品名称猜测。交接时保留原响应
 和源调用起止时间；时间与来源表述需对照原记录核查。
+
+## 保留告警与宿主数据源可用性
+
+Aria `list_alerts` 的 `coverage.collection_scope=retained_alert_records`。
+`active_only=false` 移除仅活动告警的选择，不查询完整的历史开始/取消事件流。
+`total`、`returned`、`truncated`、`next_offset` 只描述返回集合的分页。
+保留时间窗、完整历史覆盖和取消事件覆盖均保持未知；翻页完成或空结果无法消除这些
+缺口。只描述返回记录在所选时间段内显示的事实，完整历史仍未知；唯一返回记录早于
+窗口开始时也一样。只有开始/更新时间，无法证明窗口内没有取消事件。
+
+当前宿主工具面缺某工具，表示本次运行无法使用，不表示环境没有对应产品。例如写
+“Log Insight 未接入本次运行宿主，此处无法取得其日志证据”，不写“无 Log Insight”。
+配置或清单若已证明产品存在，保留这一事实及宿主访问缺口；没有部署证据时部署状态
+为未知。不得由工具缺失推断安装、许可、健康状态或历史无事件。
