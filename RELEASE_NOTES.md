@@ -1,3 +1,12 @@
+## Unreleased — retained alert and host-source scope
+
+Clarify that Aria retained alert pagination does not establish full historical
+or cancellation-event coverage. A missing host tool describes this run's
+access gap; environment product deployment needs separate evidence.
+
+中文：明确 Aria 保留告警的分页无法证明完整历史或取消事件覆盖；宿主缺少工具只描述
+本次访问缺口，环境产品部署需另有证据。
+
 ## Unreleased
 
 The alarm tool description and investigation guidance distinguish current active alarms from historical coverage.
