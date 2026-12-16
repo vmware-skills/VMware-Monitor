@@ -1,3 +1,9 @@
+## Unreleased
+
+The alarm tool description and investigation guidance distinguish current active alarms from historical coverage.
+
+中文：告警工具描述和调查指引区分当前活动告警与历史覆盖。
+
 ## v2.7.0 (2026-12-13)
 
 Add migration assessment and read-only HyperArmor summaries; preserve explicit snapshot read failures as unmeasured and treat zero-host patch compliance as unknown.

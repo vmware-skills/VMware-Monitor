@@ -938,3 +938,5 @@ VMware-Monitor/
 ## License
 
 MIT
+
+[Investigation time and source contract](investigation-evidence.md).
