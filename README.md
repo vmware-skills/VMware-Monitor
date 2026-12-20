@@ -99,3 +99,7 @@ Unreadable enrichment cache or a recorded failed enrichment update keeps prior c
 Events now show the affected object. Successful DRS migrations are informational. Provisioned overcommit remains capacity context; only actual datastore usage >=90% triggers the local capacity heuristic (not a vCenter alarm). Growth rates require historical evidence and are not inferred from a snapshot.
 
 Testing: [local tests and validation boundaries](TESTING.md).
+
+## Typed event evidence
+
+[Typed event evidence](skills/vmware-monitor/references/event-evidence.md).

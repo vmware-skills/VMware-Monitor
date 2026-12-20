@@ -1,4 +1,7 @@
-## Unreleased — retained alert and host-source scope
+## Unreleased
+
+- Retain native event IDs, UTC basis, object references and typed permission/logon facts.
+- 保留原生事件ID、UTC基准、对象引用及授权/登录结构化事实。
 
 Clarify that Aria retained alert pagination does not establish full historical
 or cancellation-event coverage. A missing host tool describes this run's
