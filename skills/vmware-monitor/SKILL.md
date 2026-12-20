@@ -64,6 +64,8 @@ vmware-monitor doctor
 - Set up scheduled monitoring with webhook alerts
 - Any read-only VMware query where safety is paramount
 
+[Typed event IDs, object references and matching fields](references/event-evidence.md) support Harden security-event observations.
+
 ### Alarm/Event Output: `suggested_actions` Field
 
 `get_alarms` and `get_events` results include `suggested_actions`: ready-to-use

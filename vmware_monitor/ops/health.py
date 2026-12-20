@@ -12,6 +12,7 @@ from pyVmomi import VmomiSupport, vim, vmodl
 from vmware_policy import paginated, sanitize
 
 from vmware_monitor.ops import alarm_condition
+from vmware_monitor.ops._event_evidence import event_evidence
 from vmware_monitor.ops._collect import _collect, _collect_objects
 from vmware_monitor.ops.alarm_triage import license_evidence
 
@@ -583,6 +584,7 @@ def get_recent_events(
             actions.append(suggestion_template.format(entity=entity_name or "?"))
 
         results.append({
+            **event_evidence(event),
             "severity": sev,
             # Where the rank came from: "override" (this skill's own judgement),
             # "event" (vCenter set it on the event), "catalogue" (vCenter's
