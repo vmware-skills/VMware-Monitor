@@ -1,5 +1,7 @@
 <!-- mcp-name: io.github.vmware-skills/vmware-monitor -->
 
+MCP 接入：[定位、连接方式、安全与审计指南](https://github.com/vmware-skills/marketplace/blob/main/docs/mcp-guide-CN.md)。
+
 # VMware-Monitor
 
 <!-- weekly-highlights:2026-12-07:start -->
