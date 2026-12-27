@@ -57,8 +57,10 @@ def cli_errors(fn: Callable[..., Any]) -> Callable[..., Any]:
             raise
         except PolicyDenied as e:
             # The existing CLI Policy wrapper already denied and audited this call.
-            reason = escape(sanitize(_redact_secrets_text(e.result.reason), 300))
-            rule = escape(sanitize(_redact_secrets_text(e.result.rule), 200))
+            reason = "" if e.result.reason is None else str(e.result.reason)
+            rule = "" if e.result.rule is None else str(e.result.rule)
+            reason = escape(sanitize(_redact_secrets_text(reason), 300))
+            rule = escape(sanitize(_redact_secrets_text(rule), 200))
             suffix = f" (rule: {rule})" if rule else ""
             fail(f"Denied by policy: {reason}{suffix}")
         except VMNotFoundError as e:

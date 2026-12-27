@@ -171,3 +171,15 @@ def test_typer_control_flow_still_propagates(error):
     with pytest.raises(type(error)) as caught:
         command()
     assert caught.value is error
+
+
+@pytest.mark.parametrize("rule,reason", [(None, None), (0, 0), (123, 456)])
+def test_existing_non_string_policy_fields_still_render(local_cli, rule, reason):
+    ops_home, config, calls = local_cli
+    _deny(ops_home, rule, reason)
+    result = _invoke(config)
+    _assert_single_denial(result, calls)
+    if rule is not None:
+        assert f"(rule: {rule})" in result.output
+    if reason is not None:
+        assert str(reason) in result.output
