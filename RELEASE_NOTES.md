@@ -1,5 +1,11 @@
 ## Unreleased
 
+- Show existing CLI Policy denials as a redacted, sanitized reason and optional
+  literal rule name with exit code 1, without a traceback; keep the existing guard
+  and single denied audit row.
+- CLI 既有 Policy 拒绝显示脱敏、消毒后的原因及可选字面规则名，退出码为 1，
+  不显示 traceback；保留原 guard 与唯一 denied 审计行。
+
 - Retain native event IDs, UTC basis, object references and typed permission/logon facts.
 - 保留原生事件ID、UTC基准、对象引用及授权/登录结构化事实。
 

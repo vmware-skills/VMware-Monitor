@@ -14,6 +14,9 @@ from typing import Annotated, Any, Callable
 
 import typer
 from rich.console import Console
+from rich.markup import escape
+from vmware_policy import PolicyDenied, sanitize
+from vmware_policy._redaction import _redact_secrets_text
 
 from vmware_monitor.notify.audit import AuditLogger
 
@@ -34,7 +37,7 @@ def cli_errors(fn: Callable[..., Any]) -> Callable[..., Any]:
     """Translate known failures into one red teaching line + exit 1.
 
     Without this, config/auth/network problems surface as raw tracebacks.
-    Catches: FileNotFoundError, KeyError, OSError (incl. socket errors and
+    Catches: PolicyDenied, FileNotFoundError, KeyError, OSError (incl. socket errors and
     ConnectionError), VMNotFoundError, and vim/vmodl API faults.
     """
 
@@ -52,6 +55,14 @@ def cli_errors(fn: Callable[..., Any]) -> Callable[..., Any]:
             return fn(*args, **kwargs)
         except typer.Exit:
             raise
+        except PolicyDenied as e:
+            # The existing CLI Policy wrapper already denied and audited this call.
+            reason = "" if e.result.reason is None else str(e.result.reason)
+            rule = "" if e.result.rule is None else str(e.result.rule)
+            reason = escape(sanitize(_redact_secrets_text(reason), 300))
+            rule = escape(sanitize(_redact_secrets_text(rule), 200))
+            suffix = f" (rule: {rule})" if rule else ""
+            fail(f"Denied by policy: {reason}{suffix}")
         except VMNotFoundError as e:
             fail(f"{e}. Run 'vmware-monitor inventory vms' to see available VMs.")
         except (RestAuthError, RestNotFoundError, MemoryTieringUnsupportedError) as e:
