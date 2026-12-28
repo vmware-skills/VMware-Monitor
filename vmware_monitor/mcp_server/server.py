@@ -533,6 +533,7 @@ from vmware_monitor.mcp_server._tools_runtime import register_tools as _register
     list_active_tasks,
     list_active_sessions,
     get_access_info,
+    get_permission_exposure_report,
 ) = _register_runtime(mcp, _sys.modules[__name__])
 
 

@@ -20,6 +20,8 @@ _READ = ["System.View", "System.Read"]
 REQUIREMENTS: dict[str, list[str] | None] = {
     # HasPrivilegeOnEntities / RetrieveAllPermissions / roleList are all System.View.
     "get_access_info": ["System.View"],
+    # Selected-entity/session-specific requirements cannot be inferred at root.
+    "get_permission_exposure_report": None,
     "list_virtual_machines": _READ,
     "list_esxi_hosts": _READ,
     "list_all_datastores": _READ,

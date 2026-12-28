@@ -24,7 +24,7 @@ compatibility: >
 
 > **Disclaimer**: This is a community-maintained open-source project and is **not affiliated with, endorsed by, or sponsored by VMware, Inc. or Broadcom Inc.** "VMware" and "vSphere" are trademarks of Broadcom. Source code is publicly auditable at [github.com/vmware-skills/VMware-Monitor](https://github.com/vmware-skills/VMware-Monitor) under the MIT license.
 
-Read-only VMware vCenter/ESXi monitoring — [36 MCP tools](https://github.com/vmware-skills/marketplace/blob/main/docs/mcp-guide.md), zero destructive code.
+Read-only VMware vCenter/ESXi monitoring — [37 MCP tools](https://github.com/vmware-skills/marketplace/blob/main/docs/mcp-guide.md), zero destructive code.
 
 > **Read-only toward vSphere**: no code path changes vCenter/ESXi state — no power, create, delete, snapshot, or reconfigure call exists. On vCenter it opens only its login session and short-lived query handles it releases. Gate: [`tests/eval/regression/test_read_only_enforcement.py`](https://github.com/vmware-skills/VMware-Monitor/blob/main/tests/eval/regression/test_read_only_enforcement.py) (source repo, not this bundle) requires every vSphere method called to be on a reviewed allowlist, checked against pyVmomi's type metadata. It checks source, not runtime, and no CI runs it. Independent of this code: use a dedicated account with vCenter's Read-Only role.
 > **Local writes** (this machine only): `init` writes `~/.vmware-monitor/config.yaml` and `.env` (0600; plaintext passwords are rewritten as `b64:` on load); audit logs `~/.vmware/audit.db` (MCP and CLI) and `~/.vmware-monitor/audit.log` (CLI); `--html` snapshots in `~/vmware-health/`; after `daemon start` only, `scan.log`, `daemon.pid` and opt-in webhook posts.
@@ -163,10 +163,11 @@ companion-skill calls an agent can follow. Examples: `references/capabilities.md
 | Cloud models (Claude, GPT-4o) | Either | MCP gives structured JSON I/O |
 | Automated pipelines | **MCP** | Type-safe parameters, structured output |
 
-## MCP Tools (36 — all read-only)
+## MCP Tools (37 — all read-only)
 
 | Tool | Description |
 |------|------------|
+| `get_permission_exposure_report` | Selected vCenter object/current-session privileges; inherited entries, IdP unknown and historical endpoint observations stay separate. CLI: `security access`; [contract](../../docs/security-access.md). |
 | `list_virtual_machines` | List VMs with filtering (power state, sort, limit, `folder_filter`); each VM includes `folder_path` |
 | `list_esxi_hosts` | ESXi hosts with CPU, memory, version, uptime |
 | `list_all_datastores` | Datastores with capacity, free space, type |
@@ -221,7 +222,7 @@ purpose-built objects — see `references/capabilities.md`.
 
 ## Read-Only by Design
 
-All 36 tools are read-only. Running with local or small models? See
+All 37 tools are read-only. Running with local or small models? See
 [`references/agent-guardrails.md`](references/agent-guardrails.md).
 
 ## CLI Quick Reference

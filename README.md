@@ -10,7 +10,7 @@ MCP onboarding: [positioning, connections, safety and audit](https://github.com/
 Based on main and published releases at the time of this update.
 
 - Released 2.7.0: read-only migration assessment with readiness, dependencies and waves; explicit snapshot read failures remain unmeasured, and zero-host patch compliance is unknown.
-- Added a read-only HyperArmor deployment summary (36 MCP tools total). Fleet counts are context, not proof of asset protection.
+- Added a read-only HyperArmor deployment summary (37 MCP tools total). Fleet counts are context, not proof of asset protection.
 - The earlier 2.6.5 release attributes health events to objects, treats successful DRS migrations as informational, and stops warning on thin provisioning alone. Real 8.0.3 migration checks covered 14 VMs; destination compatibility and seven coverage gaps remain explicit.
 
 See [release notes](RELEASE_NOTES.md) for details.
@@ -107,3 +107,5 @@ Testing: [local tests and validation boundaries](TESTING.md).
 [Typed event evidence](skills/vmware-monitor/references/event-evidence.md).
 
 [Local deployment report (candidate)](docs/deployment-check.md) — explicit local manifest and optional startup evidence.
+
+[Selected-object security report (candidate)](docs/security-access.md)
