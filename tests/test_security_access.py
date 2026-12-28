@@ -258,3 +258,15 @@ def test_enumeration_window_change_keeps_earlier_object_facts_only(change):
     assert result["reason_code"] == "permission_enumeration_incomplete"
     assert "error" in result
     assert "REPLACED-SECRET" not in str(result)
+
+
+def test_long_distinct_subjects_keep_distinct_exact_bindings():
+    bindings = []
+    for user in ["u" * 210 + "A", "u" * 210 + "B"]:
+        si = Platform()
+        si.session.userName = user
+        si.manager.SessionIsActive = lambda **kwargs: True
+        value = report(si, expected_subject=user)
+        assert value["effective_access"]["status"] == "observed"
+        bindings.append(value["binding"])
+    assert bindings[0] != bindings[1]

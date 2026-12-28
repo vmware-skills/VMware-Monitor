@@ -34,6 +34,11 @@ that the current session/subject remains the same and active after that query.
 records its own observation UTC.
 Session keys and their hashes are never returned. The report records UTC and
 session-proof scope, target/instance/entity/subject and the query source.
+`binding.subject` is a sanitized, shortened display. Exact subject identity is
+`binding.subject_identity`: scheme vcenter-uuid-userName-sha256-v1 hashes the
+canonical vCenter UUID, a NUL separator and the complete current userName as UTF-8.
+The identifier remains distinct when display text is shortened/redacted. It is a
+point-in-time name binding, not an immutable directory ID or group-membership proof.
 
 A valid complete false is `not_granted_on_entity`; expired/changed/mismatched
 sessions and missing/duplicate/wrong-entity/non-boolean answers are unknown with

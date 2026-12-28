@@ -23,7 +23,10 @@ System.View，不推断其它操作。直接 ESXi 不调用这些 vCenter-only �
 确认引用可用，随后只查询该实体/会话/权限集合。要求一个同对象响应、每权限恰好一个布尔答案；
 对象权限查询结束再核当前会话/主体同值且仍 active；session.scope=effective_access_window
 描述该窗口，effective_access单独记录观察UTC。输出目标/实例/对象/主体与会话证明范围，
-不返回 session key 或其摘要。
+不返回 session key 或其摘要。binding.subject仅为消毒/裁短显示；准确主体绑定见
+binding.subject_identity，scheme为vcenter-uuid-userName-sha256-v1：规范vCenter UUID、NUL分隔符、
+完整当前userName的UTF-8序列取SHA256。显示裁短/消毒后仍可区分。标识仅绑定时点用户名，
+不充当不可变目录ID或成员证明。
 
 完整有效 false 为 not_granted_on_entity；失效/更换/异主体会话和缺失/重复/错对象/非布尔响应
 均 unknown。权限拒绝停止原路径，不重试凭据。SessionIsActive 需要 Sessions.ValidateSession；

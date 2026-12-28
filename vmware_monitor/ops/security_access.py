@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import hashlib
 import re
 import ssl
 from datetime import datetime, timezone
@@ -279,6 +280,7 @@ def permission_exposure_report(
             "vcenter_instance_uuid": None,
             "entity": {"type": entity_type, "id": entity_id},
             "subject": None,
+            "subject_identity": None,
         },
         "session": {
             "status": "unknown",
@@ -329,6 +331,10 @@ def permission_exposure_report(
         if type(key) is not str or not key or type(user) is not str or not user:
             return _unknown(report, "current_session_unavailable")
         report["binding"]["subject"] = _safe(user)
+        report["binding"]["subject_identity"] = {
+            "scheme": "vcenter-uuid-userName-sha256-v1",
+            "value": hashlib.sha256((instance + "\0" + user).encode("utf-8")).hexdigest(),
+        }
         if expected_subject is not None and user != expected_subject:
             return _unknown(report, "subject_mismatch")
         if manager.SessionIsActive(sessionID=key, userName=user) is not True:

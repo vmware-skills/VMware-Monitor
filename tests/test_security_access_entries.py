@@ -259,3 +259,40 @@ def test_mcp_connection_error_text_is_fixed(wired, monkeypatch):
 def test_mcp_input_schema_describes_each_selected_scope_field():
     fields = server.mcp._tool_manager._tools[TOOL].parameters["properties"]
     assert all(value.get("description") for value in fields.values())
+
+
+@pytest.mark.parametrize("surface", ["cli", "mcp"])
+def test_long_subject_identity_survives_actual_entry_frames(wired, surface):
+    platform, _, _ = wired
+    bindings = []
+    for user in ["u" * 210 + "A", "u" * 210 + "B"]:
+        platform.session.userName = user
+        platform.manager.SessionIsActive = lambda **kwargs: True
+        if surface == "cli":
+            result = CliRunner().invoke(cli.app, ARGS + ["--expected-subject", user])
+            assert result.exit_code == 0
+            value = json.loads(result.stdout)
+        else:
+
+            async def invoke():
+                async with create_connected_server_and_client_session(server.mcp) as client:
+                    return await client.call_tool(
+                        TOOL,
+                        {
+                            "target": "vc-fixture",
+                            "entity_type": "VirtualMachine",
+                            "entity_id": "vm-42",
+                            "privileges": [PRIV],
+                            "expected_subject": user,
+                        },
+                    )
+
+            frame = asyncio.run(invoke())
+            assert frame.isError is False
+            value = frame.structuredContent or json.loads(frame.content[0].text)
+        assert value["effective_access"]["status"] == "observed"
+        assert value["binding"]["subject_identity"]["scheme"] == "vcenter-uuid-userName-sha256-v1"
+        bindings.append(value["binding"])
+    assert bindings[0]["subject"] == bindings[1]["subject"]
+    assert bindings[0]["subject_identity"] != bindings[1]["subject_identity"]
+    assert len(rows()) == 2 and all(row["status"] == "ok" for row in rows())
