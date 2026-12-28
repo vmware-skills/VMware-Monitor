@@ -105,3 +105,5 @@ Monitor复用已有compliance/last-apply及有界nested base_image/components。
 ## 结构化事件证据
 
 [结构化事件证据](skills/vmware-monitor/references/event-evidence-CN.md).
+
+[本地部署报告（候选）](docs/deployment-check-CN.md)：显式本地 manifest 与可选启动证据。

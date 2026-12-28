@@ -105,3 +105,5 @@ Testing: [local tests and validation boundaries](TESTING.md).
 ## Typed event evidence
 
 [Typed event evidence](skills/vmware-monitor/references/event-evidence.md).
+
+[Local deployment report (candidate)](docs/deployment-check.md) — explicit local manifest and optional startup evidence.

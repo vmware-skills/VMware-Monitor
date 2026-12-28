@@ -1,5 +1,11 @@
 ## Unreleased
 
+- Add an independent local deployment-check entry and explicit prebind startup
+  evidence export; paired candidate Policy required, serialized evidence stays
+  historical/unknown-current. See docs/deployment-check.md.
+- 新增独立本地部署预检与显式绑定前证据导出，需配对候选 Policy；序列化重读保持历史观察/
+  当前 unknown。说明见 docs/deployment-check-CN.md。
+
 - Show existing CLI Policy denials as a redacted, sanitized reason and optional
   literal rule name with exit code 1, without a traceback; keep the existing guard
   and single denied audit row.

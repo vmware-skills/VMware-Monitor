@@ -37,6 +37,7 @@ dev = [
 ]
 
 [project.scripts]
+vmware-monitor-deployment-check = "vmware_monitor.deployment:main"
 vmware-monitor = "vmware_monitor.cli:app"
 vmware-monitor-mcp = "vmware_monitor.mcp_server.server:main"
 
