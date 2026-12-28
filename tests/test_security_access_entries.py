@@ -254,3 +254,8 @@ def test_mcp_connection_error_text_is_fixed(wired, monkeypatch):
     assert "CONNECTION-PRIVATE-SENTINEL" not in frame.model_dump_json()
     assert frame.isError is True
     assert len(rows()) == 1 and rows()[0]["status"] == "error"
+
+
+def test_mcp_input_schema_describes_each_selected_scope_field():
+    fields = server.mcp._tool_manager._tools[TOOL].parameters["properties"]
+    assert all(value.get("description") for value in fields.values())

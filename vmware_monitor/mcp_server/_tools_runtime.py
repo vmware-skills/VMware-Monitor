@@ -590,6 +590,16 @@ def register_tools(mcp, runtime):
         Keep access-info
         for the separate unchanged root-folder diagnosis. Source evidence is redacted
         in audit parameters; logical object/privilege/target parameters are retained.
+
+        Args:
+            entity_type: Explicit supported managed type, e.g. ClusterComputeResource.
+            entity_id: Exact stable MoID within the selected vCenter; never a display name.
+            privileges: Distinct privilege IDs to query (None checks only System.View).
+            target: Existing configured vCenter alias (None uses the configured default).
+            expected_vcenter_uuid: Optional expected instance UUID; mismatch stops the query.
+            expected_subject: Optional exact current-session username; mismatch stops the query.
+            exposure_evidence: Optional closed version-1 local endpoint evidence projection;
+                observations are unverified historical claims, with no active probing.
         """
         from vmware_monitor.ops.security_access import (
             SecurityAccessError,
