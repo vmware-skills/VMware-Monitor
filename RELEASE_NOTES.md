@@ -1,9 +1,9 @@
-## Unreleased
+## v2.8.0 (2026-12-29) — Local deployment evidence and bounded investigation
 
 - Add an independent local deployment-check entry and explicit prebind startup
-  evidence export; paired candidate Policy required, serialized evidence stays
+  evidence export; Policy >=1.27.0 required, serialized evidence stays
   historical/unknown-current. See docs/deployment-check.md.
-- 新增独立本地部署预检与显式绑定前证据导出，需配对候选 Policy；序列化重读保持历史观察/
+- 新增独立本地部署预检与显式绑定前证据导出，需 Policy >=1.27.0；序列化重读保持历史观察/
   当前 unknown。说明见 docs/deployment-check-CN.md。
 
 - Show existing CLI Policy denials as a redacted, sanitized reason and optional
@@ -22,11 +22,17 @@ access gap; environment product deployment needs separate evidence.
 中文：明确 Aria 保留告警的分页无法证明完整历史或取消事件覆盖；宿主缺少工具只描述
 本次访问缺口，环境产品部署需另有证据。
 
-## Unreleased
 
 The alarm tool description and investigation guidance distinguish current active alarms from historical coverage.
 
 中文：告警工具描述和调查指引区分当前活动告警与历史覆盖。
+
+- Prepare the bounded session-cleanup worker before stop signals are installed; a stop while the main thread holds Python's thread registry lock still runs atexit callbacks. Keep the existing 5-second cleanup deadline and add a deterministic lock-held regression.
+- 提前准备会话清理线程，避免停止信号打断线程登记临界区时无法运行退出回调；保持原 5 秒清理期限，并补充确定性回归。
+
+Requires vmware-policy>=1.27.0,<2.0 for the deployment preflight API. Retain selected-VM windows, safe event formatting and typed source/identity facts. Existing Windows/local regression results are reused by exact source; final-version installation and package checks are separate. New selected-object permission reporting remains outside this release. Restricted roles, TLS negatives and real backend coverage retain their existing gaps.
+
+中文：部署预检 API 最低依赖 vmware-policy>=1.27.0,<2.0；保留所选 VM 时间窗、事件安全展示与结构化来源/身份。按准确源码复用既有 Windows/本地回归，最终版本安装及产物另核。本版不含待验逐对象权限报告；受限角色、TLS 负例及真实后端覆盖继续保留原缺项。
 
 ## v2.7.0 (2026-12-13)
 
@@ -35,11 +41,6 @@ Add migration assessment and read-only HyperArmor summaries; preserve explicit s
 Requires vmware-policy>=1.26.0 so installation uses the validated shared contracts.
 
 Validation details and remaining device/SDK limits are retained in the following entries. Local synthetic checks do not establish new live backend compatibility.
-
-## Unreleased
-
-- Prepare the bounded session-cleanup worker before stop signals are installed; a stop while the main thread holds Python's thread registry lock still runs atexit callbacks. Keep the existing 5-second cleanup deadline and add a deterministic lock-held regression.
-- 提前准备会话清理线程，避免停止信号打断线程登记临界区时无法运行退出回调；保持原 5 秒清理期限，并补充确定性回归。
 
 ## v2.6.5 — Event, VM investigation and capacity reporting corrections
 

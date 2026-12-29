@@ -52,7 +52,7 @@ Read-only VMware vCenter/ESXi monitoring — [36 MCP tools](https://github.com/v
 ## Quick Install
 
 ```bash
-uv tool install vmware-monitor==2.7.0
+uv tool install vmware-monitor==2.8.0
 vmware-monitor doctor
 ```
 

@@ -1,10 +1,10 @@
-# Local deployment report (candidate)
+# Local deployment report
 
 [中文](deployment-check-CN.md)
 
-The reviewed paired Policy candidate provides the version-1 local manifest/report
-contract. Install the acceptance kit artifacts into an isolated environment;
-existing consumer locks and published versions are unchanged.
+Policy >=1.27.0,<2.0 provides the version-1 local manifest/report contract.
+Monitor 2.8.0 declares this minimum API dependency. Install the exact release into
+an isolated environment; fixed acceptance artifacts retain their recorded identities.
 
 ```sh
 vmware-monitor-deployment-check --manifest instance.json --format json
@@ -14,7 +14,7 @@ vmware-monitor-deployment-check --manifest instance.json --format text
 The independent entry imports no VMware-Monitor config/doctor, creates no listener,
 and makes no backend request. The manifest must use `skill: "monitor"`. Blank
 flags fall back to declared environment, then library defaults; this preflight
-process's environment is not the service environment. Missing paired Policy API
+process's environment is not the service environment. Missing required Policy API
 exits 2 with installation guidance. `--help` works with the old Policy API.
 
 For an explicitly selected **normal service startup**:
@@ -38,7 +38,7 @@ are metadata-only, without SQLite opens/writes; existing/current rows and persis
 writeability remain unknown. Token names/digests, raw config/paths/errors and full
 environment are absent from report output.
 
-The Policy candidate's `docs/deployment-check.md` and packaged
+Policy's `docs/deployment-check.md` and packaged
 `deployment_manifest_v1.schema.json` / `deployment_report_v1.schema.json` are the
 canonical full contract. Local synthetic regressions, installed CLI/actual SDK
 stdio startup and Windows native results are reported separately in the PR/kit.

@@ -1195,7 +1195,7 @@ wheels = [
 
 [[package]]
 name = "vmware-monitor"
-version = "2.7.0"
+version = "2.8.0"
 source = { editable = "." }
 dependencies = [
     { name = "apscheduler" },
@@ -1226,7 +1226,7 @@ requires-dist = [
     { name = "pyvmomi", specifier = ">=8.0.3.0,<10.0" },
     { name = "rich", specifier = ">=13.0,<16.0" },
     { name = "typer", specifier = ">=0.12,<1.0" },
-    { name = "vmware-policy", specifier = ">=1.26.0,<2.0" },
+    { name = "vmware-policy", specifier = ">=1.27.0,<2.0" },
 ]
 
 [package.metadata.requires-dev]
@@ -1238,14 +1238,14 @@ dev = [
 
 [[package]]
 name = "vmware-policy"
-version = "1.26.1"
+version = "1.27.0"
 source = { registry = "https://pypi.org/simple" }
 dependencies = [
     { name = "pyyaml" },
     { name = "rich" },
     { name = "typer" },
 ]
-sdist = { url = "https://files.pythonhosted.org/packages/af/3c/a0124f08b97613437b1855b7f33012b386510a1fdd14adb41a8e866876e0/vmware_policy-1.26.1.tar.gz", hash = "sha256:c2a2c26b96972f10804703932f244e353c12ae9295184dd87d0d9d2d83c20b28", size = 400288, upload-time = "2026-12-23T14:07:48.774Z" }
+sdist = { url = "https://files.pythonhosted.org/packages/47/54/fa3c27148348e537d30550f147036e8909e6f28c1e71182b6726dd1fb6e5/vmware_policy-1.27.0.tar.gz", hash = "sha256:d703e47ee61660e7507fc72478f1eca59214c3a07a9b2bc818274a43c39380e5", size = 420550, upload-time = "2026-12-29T10:58:40.717Z" }
 wheels = [
-    { url = "https://files.pythonhosted.org/packages/9f/aa/748a81d7b1f66be4cf13b9c124a27b70fffefceb18b69b2725755de25600/vmware_policy-1.26.1-py3-none-any.whl", hash = "sha256:2e9be0e8596f4c571f8574a4a612b3f1b317d793395efc55c1571cbcd5ced1f4", size = 135835, upload-time = "2026-12-23T14:07:47.161Z" },
+    { url = "https://files.pythonhosted.org/packages/9d/99/89d1bb4470dbf4044a4a17d1b249539590acdf7e14e9e31281f231ff7719/vmware_policy-1.27.0-py3-none-any.whl", hash = "sha256:291642d9a11ba42b426a2fa2c9dab51daab2e8d7f5c8b1acf567a0342744e590", size = 147505, upload-time = "2026-12-29T10:58:34.34Z" },
 ]

@@ -23,7 +23,7 @@ vmware-monitor scan now | scan logs [--host <name>] | daemon start|stop|status |
 ## Setup
 
 ```bash
-uv tool install vmware-monitor==2.7.0
+uv tool install vmware-monitor==2.8.0
 vmware-monitor init      # guided: prompts for host/user/password, writes config + .env (chmod 600), then verifies
 ```
 
