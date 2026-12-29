@@ -688,8 +688,8 @@ def main(
         import sys
         if "deployment_evidence" not in inspect.signature(run_server).parameters:
             print(
-                "Deployment evidence requires the reviewed paired Policy candidate. "
-                "Install it from the acceptance kit before starting with this option.",
+                "Deployment evidence requires vmware-policy>=1.27.0,<2.0. "
+                "Install that release before starting with this option.",
                 file=sys.stderr,
             )
             raise SystemExit(2)

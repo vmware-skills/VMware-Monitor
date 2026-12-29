@@ -16,7 +16,7 @@ def test_import_is_pure_with_private_home(tmp_path):
     directory = home / ("." + PACKAGE.replace("_", "-"))
     directory.mkdir(parents=True)
     dotenv = directory / ".env"
-    dotenv.write_text("VMWARE_FIXTURE_PASSWORD=SYNTHETIC_DO_NOT_USE\n")
+    dotenv.write_text("VMWARE_FIXTURE_PASSWORD=SYNTHETIC_DO_NOT_USE\n", encoding="utf-8")
     before = dotenv.read_bytes()
     env = {k: v for k, v in os.environ.items() if not k.startswith(("VMWARE_", "OPS_"))}
     env.update(HOME=str(home), USERPROFILE=str(home), OPS_HOME=str(home / "ops"))
@@ -52,7 +52,7 @@ def test_missing_policy_api_is_a_friendly_error(monkeypatch, capsys):
     assert entry.main(["--manifest", "PRIVATE-SENTINEL.json"]) == 2
     result = capsys.readouterr()
     assert result.out == ""
-    assert "paired" in result.err and "Traceback" not in result.err
+    assert "vmware-policy>=1.27.0,<2.0" in result.err and "Traceback" not in result.err
     assert "PRIVATE-SENTINEL" not in result.err
 
 
@@ -60,7 +60,7 @@ def test_packaged_console_mapping():
     import tomllib
 
     root = Path(__file__).resolve().parents[1]
-    mapping = tomllib.loads((root / "pyproject.toml").read_text())["project"]["scripts"]
+    mapping = tomllib.loads((root / "pyproject.toml").read_text(encoding="utf-8"))["project"]["scripts"]
     assert mapping[PACKAGE.replace("_", "-") + "-deployment-check"] == PACKAGE + ".deployment:main"
 
 
@@ -126,7 +126,7 @@ def test_server_refuses_export_with_older_policy_api(monkeypatch, capsys):
         server.main(deployment_evidence="PRIVATE-PATH-SENTINEL.json")
     assert exc.value.code == 2 and not calls
     text = capsys.readouterr().err
-    assert "paired Policy" in text and "SENTINEL" not in text and "Traceback" not in text
+    assert "vmware-policy>=1.27.0,<2.0" in text and "SENTINEL" not in text and "Traceback" not in text
 
 
 def test_server_forwards_export_to_capable_policy(monkeypatch):

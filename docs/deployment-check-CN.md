@@ -1,9 +1,9 @@
-# 本地部署报告（候选）
+# 本地部署报告
 
 [English 正本](deployment-check.md)
 
-已审配对 Policy 候选提供 version-1 本地 manifest/report 契约。验收包在隔离环境安装，
-当前消费者依赖锁和已发布版本保持。
+Policy >=1.27.0,<2.0 提供 version-1 本地 manifest/report 契约。
+Monitor 2.8.0 声明此最低 API 依赖；请在隔离环境安装准确发行版本，固定验收产物保留原身份。
 
 ```sh
 vmware-monitor-deployment-check --manifest instance.json --format json
@@ -12,7 +12,7 @@ vmware-monitor-deployment-check --manifest instance.json --format text
 
 独立入口不导入 VMware-Monitor config/doctor、不监听、不访问后端。manifest 必须指定
 `skill: "monitor"`。空 flag 回退到声明 environment，再回退库默认值；预检进程环境不代替
-服务环境。配对 Policy API 缺失时友好退出2；旧 API 下 `--help` 仍可用。
+服务环境。所需 Policy API 缺失时友好退出2；旧 API 下 `--help` 仍可用。
 
 显式选择正常服务启动导出：
 
@@ -30,6 +30,6 @@ JSON/text 保留 current_effective=unknown；unknown/error 退出2，声明中�
 不打开/写 SQLite，现有/当前记录及持久写能力保持 unknown。输出不包含 token 名称/摘要、
 原配置/路径/异常原文或完整环境。
 
-完整契约以配对 Policy 候选 docs/deployment-check.md 及包内
+完整契约以Policy docs/deployment-check.md 及包内
  deployment_manifest_v1.schema.json / deployment_report_v1.schema.json 为准。
 本地合成、实际安装 CLI/SDK stdio 启动、Windows 原生结果在 PR/包中分列。

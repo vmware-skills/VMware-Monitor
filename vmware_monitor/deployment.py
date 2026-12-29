@@ -13,16 +13,15 @@ def main(argv: list[str] | None = None) -> int:
     if args in (["--help"], ["-h"]):
         print("Usage: vmware-monitor-deployment-check --manifest FILE [--format json|text]")
         print(
-            "Read local deployment evidence. Actual checks require the reviewed "
-            "paired Policy candidate."
+            "Read local deployment evidence. Actual checks require Policy >=1.27.0,<2.0."
         )
         return 0
     try:
         from vmware_policy.preflight import main as check
     except ImportError:
         print(
-            "Deployment report support is unavailable. Install the reviewed paired "
-            "Policy candidate from the acceptance kit, then retry this local check.",
+            "Deployment report support is unavailable. Install vmware-policy>=1.27.0,<2.0, "
+            "then retry this local check.",
             file=sys.stderr,
         )
         return 2
@@ -30,13 +29,13 @@ def main(argv: list[str] | None = None) -> int:
         result = check(args, skill="monitor")
     except Exception:
         print(
-            "Deployment check failed. Check the local input and paired candidate installation.",
+            "Deployment check failed. Check the local input and Policy installation.",
             file=sys.stderr,
         )
         return 2
     if type(result) is not int or result not in (0, 1, 2):
         print(
-            "Deployment check returned an unsupported result; inspect the paired candidate.",
+            "Deployment check returned an unsupported result; inspect the Policy installation.",
             file=sys.stderr,
         )
         return 2
