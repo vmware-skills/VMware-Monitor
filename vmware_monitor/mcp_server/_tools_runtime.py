@@ -557,6 +557,92 @@ def register_tools(mcp, runtime):
             si, target=runtime._get_target_config(target).name, requirements=REQUIREMENTS, tool=tool
         )
 
+    @mcp.tool(
+        annotations={
+            "readOnlyHint": True,
+            "destructiveHint": False,
+            "idempotentHint": True,
+            "openWorldHint": True,
+        }
+    )
+    @runtime.vmware_tool(risk_level="low", sensitive_params=["exposure_evidence"])
+    @runtime._catch_tool_errors
+    def get_permission_exposure_report(
+        entity_type: str,
+        entity_id: str,
+        privileges: Optional[list[str]] = None,
+        target: Optional[str] = None,
+        expected_vcenter_uuid: Optional[str] = None,
+        expected_subject: Optional[str] = None,
+        exposure_evidence: Optional[dict] = None,
+    ) -> dict:
+        """[READ] Selected-object/current-session privileges and separately sourced exposure.
+
+        Use an explicit managed entity type and stable MoID from the selected vCenter.
+        Defaults to System.View only; add explicit privilege IDs for other questions.
+        Validates current session/subject before and after complete entity answers.
+        Enumeration/role definitions are caller-visible administrative facts; IdP
+        membership and global exposure remain unknown. Provided endpoint observations
+        are unverified historical claims; no endpoint probe or grant change occurs.
+        Unsupported direct ESXi, invalid sessions or missing responses return an error
+        with unknown privileges, never an all-false inferred denial. Enumeration errors
+        retain earlier validated object facts/time and mark that separate lane unknown.
+        Keep access-info
+        for the separate unchanged root-folder diagnosis. Source evidence is redacted
+        in audit parameters; logical object/privilege/target parameters are retained.
+
+        Args:
+            entity_type: Explicit supported managed type, e.g. ClusterComputeResource.
+            entity_id: Exact stable MoID within the selected vCenter; never a display name.
+            privileges: Distinct privilege IDs to query (None checks only System.View).
+            target: Existing configured vCenter alias (None uses the configured default).
+            expected_vcenter_uuid: Optional expected instance UUID; mismatch stops the query.
+            expected_subject: Optional exact current-session username; mismatch stops the query.
+            exposure_evidence: Optional closed version-1 local endpoint evidence projection;
+                observations are unverified historical claims, with no active probing.
+        """
+        from vmware_monitor.ops.security_access import (
+            SecurityAccessError,
+            connection_error_report,
+            permission_exposure_report,
+            validate_request,
+        )
+
+        selected = privileges if privileges is not None else ["System.View"]
+        try:
+            validate_request(
+                entity_type=entity_type,
+                entity_id=entity_id,
+                privileges=selected,
+                expected_vcenter_uuid=expected_vcenter_uuid,
+                expected_subject=expected_subject,
+            )
+            if exposure_evidence is not None:
+                from vmware_monitor.ops.management_exposure import exposure_report
+
+                exposure_report(exposure_evidence)
+        except (SecurityAccessError, ValueError, TypeError):
+            return {
+                "error": "Invalid report request; use a selected entity, distinct privilege IDs "
+                "and optional version-1 endpoint evidence."
+            }
+        from pyVmomi import vmodl
+        from vmware_monitor.config import UnknownTargetError
+
+        try:
+            si = runtime._get_connection(target)
+        except (OSError, UnknownTargetError, vmodl.MethodFault) as exc:
+            return connection_error_report(exc, target)
+        return permission_exposure_report(
+            si,
+            target=runtime._get_target_config(target).name,
+            entity_type=entity_type,
+            entity_id=entity_id,
+            privileges=selected,
+            expected_vcenter_uuid=expected_vcenter_uuid,
+            expected_subject=expected_subject,
+            exposure_evidence=exposure_evidence,
+        )
     return (
         get_vm_info,
         list_vm_snapshots,
@@ -572,4 +658,5 @@ def register_tools(mcp, runtime):
         list_active_tasks,
         list_active_sessions,
         get_access_info,
+        get_permission_exposure_report,
     )

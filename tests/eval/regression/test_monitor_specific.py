@@ -109,7 +109,8 @@ def test_mcp_exposes_snapshot_listing() -> None:
         # Optional read-only HyperArmor Console summary over one fixed route
         # (SP-4); never contacts vSphere and is not directory-verified.
         "get_hyperarmor_deployment_summary",
+        "get_permission_exposure_report",
     }
     missing = expected_new - tools
     assert not missing, f"observability tools missing from MCP: {sorted(missing)}"
-    assert len(tools) == 36, f"expected 36 MCP tools, got {len(tools)}: {sorted(tools)}"
+    assert len(tools) == 37, f"expected 37 MCP tools, got {len(tools)}: {sorted(tools)}"

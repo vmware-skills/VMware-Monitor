@@ -56,7 +56,7 @@ def test_tool_is_registered_and_read_only():
     from vmware_monitor.mcp_server.server import mcp
 
     tools = asyncio.run(mcp.list_tools())
-    assert len(tools) == 36
+    assert len(tools) == 37
     tool = next(t for t in tools if t.name == "get_hyperarmor_deployment_summary")
     assert getattr(tool.annotations, "readOnlyHint", None) is True
     assert getattr(tool.annotations, "destructiveHint", None) is False

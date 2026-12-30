@@ -218,7 +218,7 @@ For Claude Code / Cursor users who prefer structured tool calls, add to `~/.clau
 > PyPI on each launch and breaks behind corporate TLS proxies. The legacy
 > `vmware-monitor-mcp` entry point is also kept for backward compatibility.
 
-MCP exposes 36 read-only tools:
+MCP exposes 37 read-only tools:
 
 | Group | Tools |
 |---|---|
@@ -364,7 +364,7 @@ nothing in the skill can stop the same credentials being used another way.
 
 ### MCP Server — Local Agent Compatibility
 
-The MCP server works with any MCP-compatible agent via stdio transport. All 36 tools are **read-only**: 35 are vSphere reads, and one reads a fixed HyperArmor Console route without contacting vSphere. Config templates in `examples/mcp-configs/`:
+The MCP server works with any MCP-compatible agent via stdio transport. All 37 tools are **read-only**: 36 are vSphere reads, and one reads a fixed HyperArmor Console route without contacting vSphere. Config templates in `examples/mcp-configs/`:
 
 | Agent | Local Models | Config Template |
 |-------|:----------:|-----------------|

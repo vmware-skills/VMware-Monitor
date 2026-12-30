@@ -1,5 +1,15 @@
 ## v2.8.0 (2026-12-29) — Local deployment evidence and bounded investigation
 
+- Accept internal hyphens in plugin privilege IDs when validating selected-object
+  requests and enumerated role definitions; malformed IDs still remain unknown/refused.
+- 插件权限 ID 校验支持段内连字符；保留逐对象权限结果及畸形输入的 unknown/拒绝。
+
+- Add selected-vCenter-object/current-session permission diagnostics and separately
+  sourced endpoint observations, with unchanged root diagnostics and Policy/audit.
+  Invalid session/partial responses remain unknown; no permission or network mutation.
+- 新增选定vCenter对象/当前会话权限及有来源端点观察，保留root诊断与Policy/审计；
+  失效会话/缺响应保持unknown，不改权限/网络。详情见docs/security-access.md/-CN.md。
+
 - Add an independent local deployment-check entry and explicit prebind startup
   evidence export; Policy >=1.27.0 required, serialized evidence stays
   historical/unknown-current. See docs/deployment-check.md.

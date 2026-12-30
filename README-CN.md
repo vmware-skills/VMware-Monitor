@@ -10,7 +10,7 @@ MCP 接入：[定位、连接方式、安全与审计指南](https://github.com/
 以下区分截至本次更新时的主线改动与已发布内容。
 
 - 发布 2.7.0：新增只读迁移评估，提供就绪状态、依赖与波次；快照读取失败保留为未测量，零主机集群的补丁合规保留为未知。
-- 新增只读 HyperArmor 部署摘要，MCP 工具共 36 个。机群计数仅为上下文，不证明资产已受保护。
+- 新增只读 HyperArmor 部署摘要，MCP 工具共 37 个。机群计数仅为上下文，不证明资产已受保护。
 - 本周较早发布的 2.6.5 为健康事件补充对象，将成功 DRS 迁移归为信息级，不再仅因精简置备超配而告警。8.0.3 真机迁移检查覆盖 14 台 VM，目标平台兼容性和七项覆盖缺口仍单列。
 
 详见[发布说明](RELEASE_NOTES.md)。
@@ -107,3 +107,5 @@ Monitor复用已有compliance/last-apply及有界nested base_image/components。
 [结构化事件证据](skills/vmware-monitor/references/event-evidence-CN.md).
 
 [本地部署报告（候选）](docs/deployment-check-CN.md)：显式本地 manifest 与可选启动证据。
+
+[逐对象安全报告（候选）](docs/security-access-CN.md)

@@ -80,6 +80,9 @@ READ_PRIVILEGES = frozenset({"System.Read", "System.View", "System.Anonymous"})
 # ---------------------------------------------------------------------------
 
 ALLOWED_VSPHERE_METHODS: dict[str, str] = {
+    "HasPrivilegeOnEntities": "Reads selected-object privileges of the current session.",
+    "RetrieveEntityPermissions": "Reads selected-entity permission entries and inherited rows.",
+    "SessionIsActive": "Reads whether the existing session/user binding is active.",
     "RetrieveContent": "Fetches the ServiceContent handle; pure lookup, no state touched.",
     "CreateContainerView": (
         "Creates a server-side *view* over existing inventory. Despite the verb it "
@@ -156,6 +159,23 @@ class Exemption:
 
 # Escape hatches from the two second nets. Each entry is a claim a human made.
 NON_READ_EXEMPTIONS: dict[str, Exemption] = {
+    "SessionIsActive": Exemption(
+        reason=(
+            "Read-only session validation before/after object privilege "
+            "reads because an absent session yields all false. Broadcom requires "
+            "Sessions.ValidateSession; no session creation/termination or impersonation is used. "
+            "Receiver is the selected connection's SessionManager."
+        ),
+        receivers=frozenset({"manager"}),
+    ),
+    "RetrieveEntityPermissions": Exemption(
+        reason=(
+            "Administrative permission enumeration for one explicit entity; it does not set "
+            "permissions or infer effective access. The method has no global privilege in "
+            "SDK metadata, and System.Read applies to the selected entity parameter."
+        ),
+        receivers=frozenset({"am"}),
+    ),
     "Destroy": Exemption(
         reason=(
             "vmware_monitor/ops/_collect.py releases the ContainerView it just created, "
