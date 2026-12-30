@@ -1,5 +1,9 @@
 ## Unreleased
 
+- Accept internal hyphens in plugin privilege IDs when validating selected-object
+  requests and enumerated role definitions; malformed IDs still remain unknown/refused.
+- 插件权限 ID 校验支持段内连字符；保留逐对象权限结果及畸形输入的 unknown/拒绝。
+
 - Add selected-vCenter-object/current-session permission diagnostics and separately
   sourced endpoint observations, with unchanged root diagnostics and Policy/audit.
   Invalid session/partial responses remain unknown; no permission or network mutation.

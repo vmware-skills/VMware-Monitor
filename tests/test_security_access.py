@@ -270,3 +270,25 @@ def test_long_distinct_subjects_keep_distinct_exact_bindings():
         assert value["effective_access"]["status"] == "observed"
         bindings.append(value["binding"])
     assert bindings[0] != bindings[1]
+
+
+@pytest.mark.parametrize("suffix", [1, 2, 3, 4])
+def test_plugin_role_privileges_with_hyphens_keep_object_result(suffix):
+    si = Platform()
+    privilege = f"Global.com.vmware.vcops.GeneralUser-{suffix}"
+    si.auth.roleList[0].privilege = [PRIV, privilege]
+    result = report(si)
+    assert result["effective_access"]["privileges"][PRIV] == "not_granted_on_entity"
+    assert result["permission_enumeration"]["status"] == "observed"
+    definition = result["permission_enumeration"]["role_definitions"][0]
+    assert definition["privileges"] == [PRIV, privilege]
+
+
+@pytest.mark.parametrize("privilege", ["Global..View", "Global.View\n", "Global.View;bad",
+                                      "Global.-View", "Global.View-", "Global.View/Other"])
+def test_malformed_role_privilege_never_becomes_observed(privilege):
+    si = Platform()
+    si.auth.roleList[0].privilege = [privilege]
+    result = report(si)
+    assert result["permission_enumeration"]["status"] == "unknown"
+    assert result["effective_access"]["privileges"][PRIV] == "not_granted_on_entity"

@@ -28,7 +28,10 @@ _TYPES = {
     )
 }
 _ID = re.compile(r"[A-Za-z][A-Za-z0-9-]{0,127}")
-_PRIV = re.compile(r"[A-Za-z][A-Za-z0-9]*(?:\.[A-Za-z0-9]+)+")
+# Plugin-defined privilege segments can contain internal hyphens.
+_PRIV = re.compile(
+    r"[A-Za-z][A-Za-z0-9]*(?:-[A-Za-z0-9]+)*(?:\.[A-Za-z0-9]+(?:-[A-Za-z0-9]+)*)+"
+)
 
 
 class SecurityAccessError(ValueError):
